@@ -70,7 +70,7 @@
 </head>
 <body>
 <header>
-  <h1>🛒 Punto de Venta <small style="font-size:12px;opacity:.7">v7</small></h1>
+  <h1>🛒 Punto de Venta <small style="font-size:12px;opacity:.7">v8</small></h1>
   <nav>
     <button data-tab="vender" class="activo">Vender</button>
     <button data-tab="fiado">Fiado</button>
@@ -483,8 +483,8 @@ async function abrirLectorIphone() {
     lectorHtml5 = new Html5Qrcode("camara-lector", { formatsToSupport: [F.EAN_13, F.EAN_8, F.UPC_A, F.UPC_E, F.CODE_128, F.CODE_39], verbose: false });
     let intentos = 0;
     await lectorHtml5.start(
-      { facingMode: "environment" },
-      { fps: 15, qrbox: { width: 260, height: 160 } },
+      { facingMode: "environment", width: { ideal: 1920 }, height: { ideal: 1080 } },
+      { fps: 15, qrbox: { width: 310, height: 200 } },
       (texto) => { if (camaraActiva) codigoEscaneado(texto); },
       () => { intentos++; if (camaraActiva && intentos % 30 === 0) estadoCamara("Buscando código… acércalo al recuadro"); }
     );
