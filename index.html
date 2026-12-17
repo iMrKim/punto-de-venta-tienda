@@ -70,7 +70,7 @@
 </head>
 <body>
 <header>
-  <h1>🛒 Punto de Venta <small style="font-size:12px;opacity:.7">v6</small></h1>
+  <h1>🛒 Punto de Venta <small style="font-size:12px;opacity:.7">v7</small></h1>
   <nav>
     <button data-tab="vender" class="activo">Vender</button>
     <button data-tab="fiado">Fiado</button>
@@ -129,6 +129,7 @@
       <h2>Productos — precios, inventario y códigos</h2>
       <p class="nota">Edita el precio, la existencia o el código de barras y se guarda solo. Deja la existencia vacía si no quieres controlar inventario de ese producto.</p>
       <div class="fila"><input id="buscar-prod" type="search" placeholder="Buscar producto…" style="flex:1"></div>
+      <div class="fila"><button class="btn btn-rojo" id="btn-borrar-productos">🗑 Borrar todos los productos</button></div>
       <div class="fila">
         <input id="np-nombre" type="text" placeholder="Producto nuevo" style="flex:2">
         <input id="np-precio" type="number" placeholder="Precio" style="flex:1" min="0" step="0.5">
@@ -197,25 +198,7 @@
 
 <script>
 "use strict";
-const SEMILLA = [
-["Energéticas e hidratantes", [["Electrolit",25],["Monster",40],["Volt",23],["Volt rojo grande",28],["Powerade",35],["Gatorade",35]]],
-["Agua", [["Agua 1 L",16],["Agua 1.5 L",22],["Topo Chico 600 ml",25],["Aguas de sabor 1 L",25],["Agua cielo fresca",null]]],
-["Refrescos", [["Coca 355 ml",17],["Coca 600 ml",24],["Coca Zero 600 ml",24],["Coca Light 600 ml",27],["Coca lata",25],["Refresco 600 ml",24],["Coca 1335 ml",40],["Pepsi 1.5 L",30],["Refresco y Tehuacán 2 L",40],["Coca 3 L",58],["Coca Zero 3 L",55],["Refrescos 3 L",48],["Coca retornable",45]]],
-["Jugos y néctares", [["Arizona",25],["Boing 335 ml",20],["Boing 500 ml",20],["Jumex cajita 237 ml",15],["Jumex lata 335 ml",20],["Jumex lata sellado al vacío 460 ml",24],["Del Valle lata 453 ml",24],["Jumex y Del Valle cristal",24],["Del Valle 1 L varios sabores",35],["Jumex 1 L",35]]],
-["Lácteos y yogurt", [["Yakult",10],["Yoplait y Lala 220 g",18],["Café Lala",28],["Lala granola",27],["Lala chococereal",null],["Flan y gelatina Yomax mosaico",25],["Yogurt natural 500 ml",35],["Yomax 250 g",35],["Nutriyogurt grande",35],["Griego proteína 12 g",30],["Lala proteína 16 g",35],["Lala proteína 54 g",55],["Licuado Nestlé",35],["Boost",40],["Crema Lala 196 g",30],["Crema Lala 1/5 kg",55],["Crema 200 g 1/4",null],["Media crema",22],["Philadelphia",55],["Mantequilla Lala",30],["Margarina Lala",22]]],
-["Quesos", [["Queso 1 kg",200],["Queso 1/4",50],["Quesillo 1/2",90],["Quesillo 1/4",45],["Queso de envoltura amarilla",80],["Manchego",120],["Panela",75],["Queso amarillo 8 pzas",null]]],
-["Carnes frías", [["Jamón Nutri",25],["Salchicha Fud",30],["Jamón de pavo americano",43],["Jamón Plenia",null]]],
-["Dulces y chocolates", [["Carlos V",15],["Ferrero",15],["Hershey's",20],["M&M's",22],["Kínder",30],["Chocolate Abuelita (tableta)",25],["Chocolates",25]]],
-["Bebidas en polvo", [["Tang cualquier sabor",12],["Kool",25]]],
-["Despensa", [["Tostadas 130",20],["Tostadas 1 kg",null],["Harina para hot cakes caja 350 g",30],["Nescafé clásico 42 g",55],["Café Dolca 200 g",125]]],
-["Aderezos y salsas", [["Mayonesa 105 g",22],["Mayonesa 228 g",36],["Mayonesa 390 g",55],["Mayonesa 468 g",60],["Mayonesa 725 g",90],["Aderezo para ensalada",48],["Vinagre 500 ml",18],["Vinagre 1 L",25],["Jalea de maple",26]]],
-["Enlatados y conservas", [["Atún",17],["Sardinas 425 g",52],["Frijoles charros La Costeña 560 g",35],["Frijoles charros La Sierra 560 g",35],["Puré de tomate 210 g",18],["Puré de tomate 350 g",25],["Champiñones Monte Blanco 186 g",25],["Chile en rajas verde chico",15],["Chile en rajas roja chico",17],["Chile en rajas verde grande",22],["Salsa verde Herdez 210 g",22],["Aceitunas 70 g",25],["Mermelada fresa/piña/frambuesa 270 g",35],["Cajeta Coronado 333 g",55]]],
-["Frutas y verduras", [["Papa",45],["Limón",30],["Papaya",45],["Mandarina",60],["Manzana (pieza)",15],["Manzana (kg)",80],["Chayote",25],["Piña (pieza)",45],["Tomate",65],["Cebolla morada",50],["Cebolla blanca",40],["Melón",45],["Plátano macho (kg)",25],["Manojo de hierbas",10],["Yerbabuena (manojo)",10],["Chiles (3 x $5)",5],["Chile suelto",3],["Repollo",25]]],
-["Galletas", [["Saladitas",25],["Gamesa (todas)",25],["Cremax",40],["Fruts",28],["Maravillas",20],["María",18],["Azucaradas",20],["Crackets",20],["Marianitas",15],["Canelitas Marianitas",20],["Mexicana a granel",15],["Pan Cuétara a granel",15],["Animalitos a granel",15]]],
-["Pan", [["Bimbo grande",55],["Bimbo integral grande",null],["Roles",28],["Submarinos",25],["Vualá",20],["Donas",20],["Dona suelta",5],["Cuernitos",25],["Pan",25],["Rosquillas",30]]],
-["Botanas", [["Totis",20],["Cacahuates",30],["Cacahuates deshidratados",35]]],
-["Tortillas", [["Tortilla de harina Del Hogar (15 pzas)",27],["Tortilla de harina (sugerido $18)",25],["Tortilla de harina grande",33],["Tortillas Tía Rosa (15 pzas)",35]]]
-];
+const SEMILLA = [];
 const IMPORTE_ENVASE = 12;
 const $ = s => document.querySelector(s);
 const dinero = n => "$" + Number(n).toFixed(2);
@@ -752,6 +735,11 @@ $("#foto-input").addEventListener("change", e => {
   img.src = URL.createObjectURL(file);
 });
 $("#buscar-prod").addEventListener("input", renderProductos);
+$("#btn-borrar-productos").addEventListener("click", () => {
+  if (!confirm("¿Borrar TODOS los productos? Las ventas y fiados no se borran.")) return;
+  db.productos = []; guardar(); renderCats(); renderGrid(); renderProductos();
+  alert("Productos borrados. Escanea un código para registrar el primero.");
+});
 $("#btn-nuevo-prod").addEventListener("click", () => {
   const nombre = $("#np-nombre").value.trim();
   const precio = parseFloat($("#np-precio").value);
