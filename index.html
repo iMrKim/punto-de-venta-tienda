@@ -1,0 +1,947 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Punto de Venta — Tienda de Abarrotes</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#0e7a5f">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Tienda">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  body { background: #f2f5f3; color: #1c2b24; }
+  header { background: #0e7a5f; color: #fff; padding: 10px 14px; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; position: sticky; top: 0; z-index: 10; }
+  header h1 { font-size: 20px; margin-right: auto; }
+  nav { display: flex; gap: 8px; flex-wrap: wrap; }
+  nav button { background: rgba(255,255,255,.15); color: #fff; border: 0; padding: 12px 22px; border-radius: 10px; font-size: 18px; cursor: pointer; }
+  nav button.activo { background: #fff; color: #0e7a5f; font-weight: 700; }
+  main { padding: 14px; max-width: 1400px; margin: 0 auto; }
+  section { display: none; }
+  section.activa { display: block; }
+  .vender-grid { display: grid; grid-template-columns: 1fr 420px; gap: 14px; align-items: start; }
+  @media (max-width: 900px) { .vender-grid { grid-template-columns: 1fr; } }
+  .card { background: #fff; border-radius: 14px; padding: 14px; box-shadow: 0 1px 4px rgba(0,0,0,.08); margin-bottom: 14px; }
+  .fila { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+  input[type=text], input[type=number], input[type=search], select { padding: 12px; border: 2px solid #cfd8d3; border-radius: 10px; font-size: 16px; width: 100%; background: #fff; }
+  #scan { border-color: #0e7a5f; font-size: 20px; padding: 16px; }
+  .cats { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+  .cats button { border: 2px solid #0e7a5f; background: #fff; color: #0e7a5f; padding: 12px 18px; border-radius: 999px; font-size: 17px; cursor: pointer; }
+  .cats button.activo { background: #0e7a5f; color: #fff; font-weight: 700; }
+  .productos { display: grid; grid-template-columns: repeat(auto-fill, minmax(175px, 1fr)); gap: 12px; }
+  .prod { border: 2px solid #e2e8e4; background: #fbfdfc; border-radius: 12px; padding: 14px 12px; cursor: pointer; text-align: left; font-size: 17px; min-height: 96px; }
+  .prod:hover { border-color: #0e7a5f; }
+  .prod .precio { display: block; font-size: 25px; font-weight: 800; color: #0e7a5f; margin-top: 4px; }
+  .prod .sinprecio { color: #c0392b; font-size: 15px; }
+  .prod .stock { display: block; font-size: 12px; color: #7a8a81; margin-top: 2px; }
+  .prod .stock.bajo { color: #c0392b; font-weight: 700; }
+  .prod img { width: 100%; height: 110px; object-fit: cover; border-radius: 8px; margin-bottom: 6px; display: block; }
+  .thumb { width: 46px; height: 46px; object-fit: cover; border-radius: 8px; vertical-align: middle; }
+  table { width: 100%; border-collapse: collapse; font-size: 17px; }
+  th, td { padding: 8px 6px; border-bottom: 1px solid #e6ece8; text-align: left; vertical-align: middle; }
+  td input { padding: 8px; font-size: 15px; }
+  .btn { border: 0; border-radius: 10px; padding: 16px 20px; font-size: 19px; cursor: pointer; font-weight: 700; display: inline-block; text-align: center; }
+  .btn-verde { background: #0e7a5f; color: #fff; }
+  .btn-gris { background: #e6ece8; color: #1c2b24; }
+  .btn-rojo { background: #c0392b; color: #fff; }
+  .btn-ambar { background: #f39c12; color: #fff; }
+  .btn-chico { padding: 6px 10px; font-size: 14px; }
+  .total { font-size: 42px; font-weight: 800; text-align: right; margin: 10px 0; }
+  .qty { white-space: nowrap; }
+  .qty button { width: 42px; height: 42px; border-radius: 8px; border: 2px solid #cfd8d3; background: #fff; font-size: 22px; cursor: pointer; }
+  #modal-fondo { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.5); z-index: 50; align-items: center; justify-content: center; padding: 16px; }
+  #modal { background: #fff; border-radius: 16px; padding: 20px; max-width: 500px; width: 100%; max-height: 90vh; overflow: auto; }
+  #modal h2 { margin-bottom: 12px; font-size: 20px; }
+  #modal label { display: block; margin: 10px 0 4px; font-weight: 600; }
+  .grande { font-size: 24px; font-weight: 800; }
+  .saldo { font-weight: 800; color: #c0392b; }
+  .ok { color: #0e7a5f; font-weight: 700; }
+  .nota { color: #5b6b62; margin: 8px 0; }
+  .denoms { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 10px; margin: 12px 0; }
+  .denom { border: 3px solid #0e7a5f; background: #eaf6f1; color: #0b5c47; border-radius: 14px; padding: 18px 8px; font-size: 22px; font-weight: 800; cursor: pointer; }
+  .denom:active { background: #0e7a5f; color: #fff; }
+  .confirmacion { text-align: center; padding: 10px 0; }
+  label { display: block; margin: 10px 0 4px; font-weight: 600; }
+  #btn-cobrar, #btn-fiar { font-size: 26px; padding: 22px 10px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>🛒 Punto de Venta</h1>
+  <nav>
+    <button data-tab="vender" class="activo">Vender</button>
+    <button data-tab="fiado">Fiado</button>
+    <button data-tab="productos">🔒 Productos</button>
+    <button data-tab="corte">🔒 Corte</button>
+    <button id="btn-ayuda">🆘 Ayuda</button>
+    <button id="btn-pantalla" title="Pantalla completa">⛶</button>
+  </nav>
+</header>
+<main>
+  <section id="tab-vender" class="activa">
+    <div class="vender-grid">
+      <div class="card">
+        <div class="fila"><input id="scan" type="text" placeholder="🔫 Escanea el producto aquí" autocomplete="off"><button class="btn btn-verde" id="btn-camara" style="white-space:nowrap">📷 Cámara</button></div>
+        <div class="fila"><input id="buscar" type="search" placeholder="O busca por nombre…"></div>
+        <div class="cats" id="cats"></div>
+        <div class="productos" id="grid"></div>
+      </div>
+      <div class="card">
+        <h2>Lo que lleva</h2>
+        <table>
+          <thead><tr><th>Producto</th><th>Cant.</th><th>Importe</th><th></th></tr></thead>
+          <tbody id="carrito"></tbody>
+        </table>
+        <div class="total" id="total">$0.00</div>
+        <div class="fila">
+          <button class="btn btn-gris" id="btn-envase">➕ Cobrar envase $12</button>
+          <button class="btn btn-gris" id="btn-devolucion">➖ Devolvió envase</button>
+        </div>
+        <div class="fila">
+          <button class="btn btn-verde" id="btn-cobrar" style="flex:1">💵 Cobrar</button>
+          <button class="btn btn-ambar" id="btn-fiar" style="flex:1">📒 Fiar</button>
+        </div>
+        <button class="btn btn-rojo" id="btn-vaciar">🗑 Borrar todo</button>
+        <button class="btn btn-gris" id="btn-deshacer" style="margin-top:8px">↩️ Deshacer última venta</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="tab-fiado">
+    <div class="card">
+      <h2>Fiado — clientes</h2>
+      <div class="fila" style="margin-top:10px">
+        <input id="nuevo-cliente" type="text" placeholder="Nombre del cliente nuevo" style="flex:1">
+        <button class="btn btn-verde" id="btn-cliente">Agregar cliente</button>
+      </div>
+      <table>
+        <thead><tr><th>Cliente</th><th>Saldo</th><th></th></tr></thead>
+        <tbody id="clientes"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="tab-productos">
+    <div class="card">
+      <h2>Productos — precios, inventario y códigos</h2>
+      <p class="nota">Edita el precio, la existencia o el código de barras y se guarda solo. Deja la existencia vacía si no quieres controlar inventario de ese producto.</p>
+      <div class="fila"><input id="buscar-prod" type="search" placeholder="Buscar producto…" style="flex:1"></div>
+      <div class="fila">
+        <input id="np-nombre" type="text" placeholder="Producto nuevo" style="flex:2">
+        <input id="np-precio" type="number" placeholder="Precio" style="flex:1" min="0" step="0.5">
+        <input id="np-cat" type="text" placeholder="Categoría" style="flex:1">
+        <button class="btn btn-verde" id="btn-nuevo-prod">Agregar</button>
+      </div>
+      <table>
+        <thead><tr><th>Foto</th><th>Producto</th><th>Categoría</th><th>Precio $</th><th>Existencia</th><th>Código de barras</th></tr></thead>
+        <tbody id="tabla-prod"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="tab-corte">
+    <div class="card">
+      <h2>Corte de hoy</h2>
+      <div id="corte-resumen" style="margin:12px 0"></div>
+      <table>
+        <thead><tr><th>Hora</th><th>Tipo</th><th>Detalle</th><th>Monto</th></tr></thead>
+        <tbody id="corte-ventas"></tbody>
+      </table>
+      <h2 style="margin-top:22px">Respaldo</h2>
+      <p class="nota">Los datos se guardan en este equipo. Manda un respaldo por WhatsApp cada semana para que quede guardado fuera de la tablet/compu.</p>
+      <p id="respaldo-info" style="margin:8px 0"></p>
+      <div class="fila">
+        <button class="btn btn-verde" id="btn-compartir">📤 Mandar respaldo</button>
+        <button class="btn btn-gris" id="btn-exportar">⬇ Guardar respaldo</button>
+        <label class="btn btn-gris" style="cursor:pointer">⬆ Importar respaldo
+          <input id="importar" type="file" accept=".json" style="display:none">
+        </label>
+      </div>
+      <h3 style="margin:16px 0 8px">Copias automáticas (una por día, últimos 7 días)</h3>
+      <table><tbody id="snapshots"></tbody></table>
+      <h2 style="margin-top:22px">Ajustes de encargado</h2>
+      <label>Teléfono de Raúl (para el botón de ayuda)</label>
+      <div class="fila">
+        <input id="ajuste-telefono" type="tel" placeholder="Ej. 9611234567" style="flex:1">
+        <button class="btn btn-verde" id="btn-telefono">Guardar</button>
+      </div>
+      <label>Clave para Productos y Corte (4 a 8 números)</label>
+      <div class="fila">
+        <input id="ajuste-pin" type="password" inputmode="numeric" placeholder="Nueva clave" style="flex:1">
+        <button class="btn btn-verde" id="btn-pin">Cambiar clave</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div id="camara-fondo" style="display:none;position:fixed;inset:0;background:#000;z-index:60;flex-direction:column">
+  <div style="position:relative;flex:1;overflow:hidden">
+    <video id="camara-video" playsinline muted style="width:100%;height:100%;object-fit:cover"></video>
+    <div style="position:absolute;left:8%;right:8%;top:32%;height:26%;border:4px solid #2ecc71;border-radius:16px;pointer-events:none"></div>
+    <div id="camara-estado" style="position:absolute;left:0;right:0;top:12px;text-align:center;color:#fff;font-size:26px;font-weight:bold;text-shadow:0 2px 6px #000;padding:0 12px">Apunta al código de barras</div>
+  </div>
+  <div style="background:#111;color:#fff;padding:14px;text-align:center">
+    <div id="camara-total" style="font-size:34px;font-weight:bold;margin-bottom:10px">Total $0.00</div>
+    <div style="display:flex;gap:10px">
+      <button class="btn btn-gris" id="btn-camara-cerrar" style="flex:1;font-size:22px;padding:16px">✔ Listo</button>
+      <button class="btn btn-verde" id="btn-camara-cobrar" style="flex:1;font-size:22px;padding:16px">💵 Cobrar</button>
+    </div>
+  </div>
+</div>
+<div id="modal-fondo"><div id="modal"></div></div>
+<input id="foto-input" type="file" accept="image/*" style="display:none">
+
+<script>
+"use strict";
+const SEMILLA = [
+["Energéticas e hidratantes", [["Electrolit",25],["Monster",40],["Volt",23],["Volt rojo grande",28],["Powerade",35],["Gatorade",35]]],
+["Agua", [["Agua 1 L",16],["Agua 1.5 L",22],["Topo Chico 600 ml",25],["Aguas de sabor 1 L",25],["Agua cielo fresca",null]]],
+["Refrescos", [["Coca 355 ml",17],["Coca 600 ml",24],["Coca Zero 600 ml",24],["Coca Light 600 ml",27],["Coca lata",25],["Refresco 600 ml",24],["Coca 1335 ml",40],["Pepsi 1.5 L",30],["Refresco y Tehuacán 2 L",40],["Coca 3 L",58],["Coca Zero 3 L",55],["Refrescos 3 L",48],["Coca retornable",45]]],
+["Jugos y néctares", [["Arizona",25],["Boing 335 ml",20],["Boing 500 ml",20],["Jumex cajita 237 ml",15],["Jumex lata 335 ml",20],["Jumex lata sellado al vacío 460 ml",24],["Del Valle lata 453 ml",24],["Jumex y Del Valle cristal",24],["Del Valle 1 L varios sabores",35],["Jumex 1 L",35]]],
+["Lácteos y yogurt", [["Yakult",10],["Yoplait y Lala 220 g",18],["Café Lala",28],["Lala granola",27],["Lala chococereal",null],["Flan y gelatina Yomax mosaico",25],["Yogurt natural 500 ml",35],["Yomax 250 g",35],["Nutriyogurt grande",35],["Griego proteína 12 g",30],["Lala proteína 16 g",35],["Lala proteína 54 g",55],["Licuado Nestlé",35],["Boost",40],["Crema Lala 196 g",30],["Crema Lala 1/5 kg",55],["Crema 200 g 1/4",null],["Media crema",22],["Philadelphia",55],["Mantequilla Lala",30],["Margarina Lala",22]]],
+["Quesos", [["Queso 1 kg",200],["Queso 1/4",50],["Quesillo 1/2",90],["Quesillo 1/4",45],["Queso de envoltura amarilla",80],["Manchego",120],["Panela",75],["Queso amarillo 8 pzas",null]]],
+["Carnes frías", [["Jamón Nutri",25],["Salchicha Fud",30],["Jamón de pavo americano",43],["Jamón Plenia",null]]],
+["Dulces y chocolates", [["Carlos V",15],["Ferrero",15],["Hershey's",20],["M&M's",22],["Kínder",30],["Chocolate Abuelita (tableta)",25],["Chocolates",25]]],
+["Bebidas en polvo", [["Tang cualquier sabor",12],["Kool",25]]],
+["Despensa", [["Tostadas 130",20],["Tostadas 1 kg",null],["Harina para hot cakes caja 350 g",30],["Nescafé clásico 42 g",55],["Café Dolca 200 g",125]]],
+["Aderezos y salsas", [["Mayonesa 105 g",22],["Mayonesa 228 g",36],["Mayonesa 390 g",55],["Mayonesa 468 g",60],["Mayonesa 725 g",90],["Aderezo para ensalada",48],["Vinagre 500 ml",18],["Vinagre 1 L",25],["Jalea de maple",26]]],
+["Enlatados y conservas", [["Atún",17],["Sardinas 425 g",52],["Frijoles charros La Costeña 560 g",35],["Frijoles charros La Sierra 560 g",35],["Puré de tomate 210 g",18],["Puré de tomate 350 g",25],["Champiñones Monte Blanco 186 g",25],["Chile en rajas verde chico",15],["Chile en rajas roja chico",17],["Chile en rajas verde grande",22],["Salsa verde Herdez 210 g",22],["Aceitunas 70 g",25],["Mermelada fresa/piña/frambuesa 270 g",35],["Cajeta Coronado 333 g",55]]],
+["Frutas y verduras", [["Papa",45],["Limón",30],["Papaya",45],["Mandarina",60],["Manzana (pieza)",15],["Manzana (kg)",80],["Chayote",25],["Piña (pieza)",45],["Tomate",65],["Cebolla morada",50],["Cebolla blanca",40],["Melón",45],["Plátano macho (kg)",25],["Manojo de hierbas",10],["Yerbabuena (manojo)",10],["Chiles (3 x $5)",5],["Chile suelto",3],["Repollo",25]]],
+["Galletas", [["Saladitas",25],["Gamesa (todas)",25],["Cremax",40],["Fruts",28],["Maravillas",20],["María",18],["Azucaradas",20],["Crackets",20],["Marianitas",15],["Canelitas Marianitas",20],["Mexicana a granel",15],["Pan Cuétara a granel",15],["Animalitos a granel",15]]],
+["Pan", [["Bimbo grande",55],["Bimbo integral grande",null],["Roles",28],["Submarinos",25],["Vualá",20],["Donas",20],["Dona suelta",5],["Cuernitos",25],["Pan",25],["Rosquillas",30]]],
+["Botanas", [["Totis",20],["Cacahuates",30],["Cacahuates deshidratados",35]]],
+["Tortillas", [["Tortilla de harina Del Hogar (15 pzas)",27],["Tortilla de harina (sugerido $18)",25],["Tortilla de harina grande",33],["Tortillas Tía Rosa (15 pzas)",35]]]
+];
+const IMPORTE_ENVASE = 12;
+const $ = s => document.querySelector(s);
+const dinero = n => "$" + Number(n).toFixed(2);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const norm = s => String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+
+let db = null;
+try { db = JSON.parse(localStorage.getItem("pos_tienda_v1")); } catch (e) { db = null; }
+if (!db || !Array.isArray(db.productos)) {
+  let id = 1; const productos = [];
+  for (const [cat, items] of SEMILLA)
+    for (const [n, p] of items)
+      productos.push({ id: id++, nombre: n, categoria: cat, precio: p, existencia: null, codigo: "" });
+  db = { productos: productos, clientes: [], ventas: [] };
+  guardar();
+}
+function guardar() { localStorage.setItem("pos_tienda_v1", JSON.stringify(db)); }
+
+(function () {
+  const existentes = new Set(db.productos.map(p => p.nombre.toLowerCase()));
+  let maxId = db.productos.reduce((m, p) => Math.max(m, p.id || 0), 0);
+  let cambios = false;
+  for (const [cat, items] of SEMILLA)
+    for (const [n, precio] of items)
+      if (!existentes.has(n.toLowerCase())) {
+        db.productos.push({ id: ++maxId, nombre: n, categoria: cat, precio: precio, existencia: null, codigo: "" });
+        cambios = true;
+      }
+  if (cambios) guardar();
+})();
+db.pin = db.pin || "1234";
+db.telefono = db.telefono || "";
+db.respaldos = db.respaldos || [];
+let carrito = []; // {id, nombre, precio, cant}
+try { carrito = JSON.parse(localStorage.getItem("pos_carrito_v1")) || []; } catch (e) { carrito = []; }
+let catActiva = "Todas";
+let modalAbierto = false;
+const ICONOS = { "Todas": "⭐", "Energéticas e hidratantes": "⚡", "Agua": "💧", "Refrescos": "🥤", "Jugos y néctares": "🧃", "Lácteos y yogurt": "🥛", "Quesos": "🧀", "Carnes frías": "🥓", "Dulces y chocolates": "🍫", "Bebidas en polvo": "🍹", "Despensa": "🧺", "Aderezos y salsas": "🧂", "Enlatados y conservas": "🥫", "Frutas y verduras": "🍎", "Galletas": "🍪", "Pan": "🥐", "Botanas": "🥜", "Tortillas": "🌮" };
+let audioCtx = null;
+function beep() {
+  try {
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.frequency.value = 1200; g.gain.value = 0.08;
+    o.connect(g); g.connect(audioCtx.destination);
+    o.start(); o.stop(audioCtx.currentTime + 0.09);
+  } catch (e) {}
+}
+
+/* ---------- navegación ---------- */
+let adminDesbloqueado = false;
+function mostrarTab(tab) {
+  document.querySelectorAll("nav button[data-tab]").forEach(x => x.classList.toggle("activo", x.dataset.tab === tab));
+  document.querySelectorAll("main section").forEach(s => s.classList.remove("activa"));
+  $("#tab-" + tab).classList.add("activa");
+  if (tab === "vender") enfocarScan();
+  if (tab === "corte") renderCorte();
+}
+function pedirPin(destino) {
+  abrirModal(`
+    <h2 style="text-align:center">🔒 Solo para encargados</h2>
+    <p style="text-align:center;font-size:19px">Escribe la clave de números</p>
+    <input id="pin-input" type="password" inputmode="numeric" maxlength="8" style="font-size:30px;text-align:center;letter-spacing:8px;margin:14px 0">
+    <div class="fila">
+      <button class="btn btn-verde" id="pin-entrar" style="flex:1">Entrar</button>
+      <button class="btn btn-gris" id="pin-cancelar">Cancelar</button>
+    </div>`);
+  $("#pin-input").focus();
+  const entrar = () => {
+    if ($("#pin-input").value === db.pin) {
+      adminDesbloqueado = true;
+      cerrarModal();
+      mostrarTab(destino);
+    } else {
+      alert("Clave incorrecta.");
+      $("#pin-input").value = "";
+      $("#pin-input").focus();
+    }
+  };
+  $("#pin-entrar").onclick = entrar;
+  $("#pin-input").addEventListener("keydown", e => { if (e.key === "Enter") entrar(); });
+  $("#pin-cancelar").onclick = cerrarModal;
+}
+document.querySelectorAll("nav button[data-tab]").forEach(b => b.addEventListener("click", () => {
+  const tab = b.dataset.tab;
+  if ((tab === "productos" || tab === "corte") && !adminDesbloqueado) { pedirPin(tab); return; }
+  mostrarTab(tab);
+}));
+function enfocarScan() { if (!modalAbierto) setTimeout(() => $("#scan").focus(), 50); }
+
+/* ---------- modal ---------- */
+function abrirModal(html) { $("#modal").innerHTML = html; $("#modal-fondo").style.display = "flex"; modalAbierto = true; }
+function cerrarModal() { $("#modal-fondo").style.display = "none"; $("#modal").innerHTML = ""; modalAbierto = false; enfocarScan(); }
+$("#modal-fondo").addEventListener("click", e => { if (e.target.id === "modal-fondo") cerrarModal(); });
+
+/* ---------- vender: categorías y productos ---------- */
+function categorias() { return ["Todas", ...new Set(db.productos.map(p => p.categoria))]; }
+function renderCats() {
+  $("#cats").innerHTML = categorias().map(c =>
+    `<button data-cat="${esc(c)}" class="${c === catActiva ? "activo" : ""}">${ICONOS[c] || "🛒"} ${esc(c)}</button>`).join("");
+  document.querySelectorAll("#cats button").forEach(b => b.addEventListener("click", () => {
+    catActiva = b.dataset.cat; renderCats(); renderGrid();
+  }));
+}
+function renderGrid() {
+  const q = norm($("#buscar").value.trim());
+  const lista = db.productos.filter(p =>
+    (catActiva === "Todas" || p.categoria === catActiva) &&
+    (!q || norm(p.nombre).includes(q)));
+  $("#grid").innerHTML = lista.map(p => `
+    <button class="prod" data-id="${p.id}">
+      ${p.imagen ? `<img src="${p.imagen}" alt="">` : ""}
+      ${esc(p.nombre)}
+      ${p.precio == null
+        ? '<span class="precio sinprecio">sin precio</span>'
+        : `<span class="precio">${dinero(p.precio)}</span>`}
+      ${p.existencia != null
+        ? `<span class="stock ${p.existencia <= 3 ? "bajo" : ""}">Quedan ${p.existencia}</span>` : ""}
+    </button>`).join("") || '<p class="nota">No hay productos con ese nombre.</p>';
+  document.querySelectorAll("#grid .prod").forEach(b => b.addEventListener("click", () => {
+    const p = db.productos.find(x => x.id == b.dataset.id);
+    if (p) agregarProducto(p);
+  }));
+}
+$("#buscar").addEventListener("input", renderGrid);
+
+/* ---------- carrito ---------- */
+function agregarLinea(id, nombre, precio) {
+  const linea = carrito.find(l => id != null ? l.id === id : (l.id == null && l.nombre === nombre));
+  if (linea) linea.cant++;
+  else carrito.push({ id: id, nombre: nombre, precio: precio, cant: 1 });
+  beep();
+  renderCarrito();
+}
+function agregarProducto(p) {
+  if (p.precio == null) {
+    const v = prompt("¿Qué precio tiene " + p.nombre + "?");
+    const precio = parseFloat(v);
+    if (!v || isNaN(precio) || precio < 0) return;
+    p.precio = precio; guardar(); renderGrid(); renderProductos();
+  }
+  agregarLinea(p.id, p.nombre, p.precio);
+  enfocarScan();
+}
+function totalCarrito() { return carrito.reduce((s, l) => s + l.precio * l.cant, 0); }
+function renderCarrito() {
+  try { localStorage.setItem("pos_carrito_v1", JSON.stringify(carrito)); } catch (e) {}
+  $("#carrito").innerHTML = carrito.map((l, i) => `
+    <tr>
+      <td>${esc(l.nombre)}<br><small>${dinero(l.precio)} c/u</small></td>
+      <td class="qty">
+        <button data-menos="${i}">−</button> ${l.cant} <button data-mas="${i}">+</button>
+      </td>
+      <td>${dinero(l.precio * l.cant)}</td>
+      <td><button class="btn btn-rojo btn-chico" data-quitar="${i}">✕</button></td>
+    </tr>`).join("") || '<tr><td colspan="4" class="nota">Escanea un producto o tócalo en la pantalla.</td></tr>';
+  $("#total").textContent = dinero(totalCarrito());
+  document.querySelectorAll("[data-mas]").forEach(b => b.onclick = () => { carrito[b.dataset.mas].cant++; renderCarrito(); });
+  document.querySelectorAll("[data-menos]").forEach(b => b.onclick = () => {
+    const l = carrito[b.dataset.menos]; l.cant--;
+    if (l.cant <= 0) carrito.splice(b.dataset.menos, 1);
+    renderCarrito();
+  });
+  document.querySelectorAll("[data-quitar]").forEach(b => b.onclick = () => { carrito.splice(b.dataset.quitar, 1); renderCarrito(); });
+}
+$("#btn-envase").addEventListener("click", () => { agregarLinea(null, "Importe envase Coca", IMPORTE_ENVASE); enfocarScan(); });
+$("#btn-devolucion").addEventListener("click", () => { agregarLinea(null, "Devolución envase", -IMPORTE_ENVASE); enfocarScan(); });
+$("#btn-vaciar").addEventListener("click", () => {
+  if (carrito.length && !confirm("¿Borrar todo lo del ticket?")) return;
+  carrito = []; renderCarrito(); enfocarScan();
+});
+
+/* ---------- escáner ---------- */
+$("#scan").addEventListener("keydown", e => {
+  if (e.key !== "Enter") return;
+  const codigo = e.target.value.trim();
+  e.target.value = "";
+  if (!codigo) return;
+  const p = db.productos.find(x => x.codigo && x.codigo === codigo);
+  if (p) { agregarProducto(p); return; }
+  modalCodigoNuevo(codigo);
+});
+function modalCodigoNuevo(codigo) {
+  const opciones = db.productos.map(p => `<option value="${p.id}">${esc(p.nombre)} (${esc(p.categoria)})</option>`).join("");
+  const cats = [...new Set(db.productos.map(p => p.categoria))].map(c => `<option value="${esc(c)}">`).join("");
+  abrirModal(`
+    <h2>Código nuevo: ${esc(codigo)}</h2>
+    <p class="nota">Es la primera vez que se escanea. ¿A qué producto pertenece?</p>
+    <label>Producto que ya existe</label>
+    <select id="cn-existente">${opciones}</select>
+    <div class="fila" style="margin-top:10px">
+      <button class="btn btn-verde" id="cn-asignar" style="flex:1">Asignar a ese producto</button>
+    </div>
+    <hr style="margin:16px 0;border:0;border-top:1px solid #e6ece8">
+    <label>O dar de alta uno nuevo</label>
+    <input id="cn-nombre" type="text" placeholder="Nombre del producto">
+    <label>Precio $</label>
+    <input id="cn-precio" type="number" min="0" step="0.5" placeholder="0.00">
+    <label>Categoría</label>
+    <input id="cn-cat" type="text" list="cn-cats" placeholder="Categoría">
+    <datalist id="cn-cats">${cats}</datalist>
+    <div class="fila" style="margin-top:14px">
+      <button class="btn btn-verde" id="cn-crear" style="flex:1">Crear y agregar al ticket</button>
+      <button class="btn btn-gris" id="cn-cancelar">Cancelar</button>
+    </div>`);
+  $("#cn-asignar").onclick = () => {
+    const p = db.productos.find(x => x.id == $("#cn-existente").value);
+    if (!p) return;
+    p.codigo = codigo; guardar(); renderProductos();
+    cerrarModal(); agregarProducto(p);
+  };
+  $("#cn-crear").onclick = () => {
+    const nombre = $("#cn-nombre").value.trim();
+    const precio = parseFloat($("#cn-precio").value);
+    const categoria = $("#cn-cat").value.trim() || "Otros";
+    if (!nombre || isNaN(precio)) { alert("Ponle nombre y precio al producto."); return; }
+    const p = { id: Date.now(), nombre: nombre, categoria: categoria, precio: precio, existencia: null, codigo: codigo };
+    db.productos.push(p); guardar(); renderCats(); renderGrid(); renderProductos();
+    cerrarModal(); agregarProducto(p);
+  };
+  $("#cn-cancelar").onclick = cerrarModal;
+}
+
+/* ---------- cobrar / fiar ---------- */
+/* ---------- escáner con cámara (queda abierta, escanea seguido) ---------- */
+let camaraStream = null, camaraActiva = false, ultimoCodigo = "", ultimoTiempo = 0, lectorZXing = null;
+function estadoCamara(txt) { $("#camara-estado").textContent = txt; $("#camara-total").textContent = "Total " + dinero(totalCarrito()); }
+function codigoEscaneado(codigo) {
+  const ahora = Date.now();
+  if (codigo === ultimoCodigo && ahora - ultimoTiempo < 2500) return;
+  if (ahora - ultimoTiempo < 700) return;
+  ultimoCodigo = codigo; ultimoTiempo = ahora;
+  const p = db.productos.find(x => x.codigo && x.codigo === codigo);
+  if (p && p.precio != null) {
+    agregarLinea(p.id, p.nombre, p.precio);
+    if (navigator.vibrate) navigator.vibrate(80);
+    estadoCamara("✅ " + p.nombre + " " + dinero(p.precio));
+  } else {
+    cerrarCamara();
+    if (p) agregarProducto(p); else modalCodigoNuevo(codigo);
+  }
+}
+async function abrirCamara() {
+  $("#camara-fondo").style.display = "flex";
+  estadoCamara("Apunta al código de barras");
+  try {
+    camaraStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" }, audio: false });
+  } catch (e) {
+    cerrarCamara();
+    alert("No se pudo abrir la cámara. Revisa que le diste permiso y que abriste el punto de venta desde el link de internet (con archivo no deja usar la cámara).");
+    return;
+  }
+  const video = $("#camara-video");
+  video.srcObject = camaraStream;
+  await video.play().catch(() => {});
+  camaraActiva = true;
+  if ("BarcodeDetector" in window) {
+    const detector = new BarcodeDetector({ formats: ["ean_13", "ean_8", "upc_a", "upc_e", "code_128", "code_39"] });
+    (async function ciclo() {
+      while (camaraActiva) {
+        try {
+          const codigos = await detector.detect(video);
+          if (codigos.length) codigoEscaneado(codigos[0].rawValue);
+        } catch (e) {}
+        await new Promise(r => setTimeout(r, 200));
+      }
+    })();
+  } else {
+    // iPhone / Safari: lector ZXing cargado de internet la primera vez
+    try {
+      if (!window.ZXing) await new Promise((ok, mal) => {
+        const sc = document.createElement("script");
+        sc.src = "https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js";
+        sc.onload = ok; sc.onerror = mal;
+        document.head.appendChild(sc);
+      });
+      lectorZXing = new ZXing.BrowserMultiFormatReader();
+      lectorZXing.decodeFromVideoElement(video, (resultado) => {
+        if (resultado && camaraActiva) codigoEscaneado(resultado.getText());
+      });
+    } catch (e) {
+      estadoCamara("No se pudo cargar el lector. Revisa el internet y vuelve a abrir la cámara.");
+    }
+  }
+}
+function cerrarCamara() {
+  camaraActiva = false;
+  if (lectorZXing) { try { lectorZXing.reset(); } catch (e) {} lectorZXing = null; }
+  if (camaraStream) { camaraStream.getTracks().forEach(t => t.stop()); camaraStream = null; }
+  $("#camara-fondo").style.display = "none";
+  enfocarScan();
+}
+$("#btn-camara").addEventListener("click", abrirCamara);
+$("#btn-camara-cerrar").addEventListener("click", cerrarCamara);
+$("#btn-camara-cobrar").addEventListener("click", () => { cerrarCamara(); $("#btn-cobrar").click(); });
+
+function registrarVenta(tipo, cliente) {
+  const total = totalCarrito();
+  const detalle = carrito.map(l => `${l.cant} × ${l.nombre}`).join(", ");
+  db.ventas.push({ fecha: Date.now(), tipo: tipo, cliente: cliente ? cliente.nombre : "", total: total, detalle: detalle, items: carrito.map(l => ({ id: l.id, nombre: l.nombre, precio: l.precio, cant: l.cant })) });
+  for (const l of carrito) {
+    if (l.id == null) continue;
+    const p = db.productos.find(x => x.id === l.id);
+    if (p && p.existencia != null) p.existencia = Math.max(0, p.existencia - l.cant);
+  }
+  if (tipo === "fiado" && cliente) {
+    cliente.saldo += total;
+    cliente.movimientos.push({ fecha: Date.now(), tipo: "fiado", monto: total, detalle: detalle });
+  }
+  guardar();
+  respaldoAutomatico();
+  const lineas = carrito.slice();
+  carrito = [];
+  renderCarrito(); renderGrid(); renderClientes(); renderProductos();
+  return { total: total, lineas: lineas };
+}
+$("#btn-cobrar").addEventListener("click", () => {
+  if (!carrito.length) { alert("Primero escanea o toca un producto."); return; }
+  const total = totalCarrito();
+  const billetes = [20, 50, 100, 200, 500, 1000].filter(b => b >= total);
+  abrirModal(`
+    <h2 style="text-align:center">Total: <span class="grande">${dinero(total)}</span></h2>
+    <p style="text-align:center;font-size:20px;margin:8px 0">¿Con cuánto te pagaron?</p>
+    <div class="denoms">
+      <button class="denom" data-pago="${total}">Exacto<br>${dinero(total)}</button>
+      ${billetes.map(b => `<button class="denom" data-pago="${b}">$${b}</button>`).join("")}
+    </div>
+    <label>O escribe la cantidad</label>
+    <div class="fila">
+      <input id="cob-recibido" type="number" min="0" step="0.5" placeholder="0.00" style="flex:1;font-size:22px">
+      <button class="btn btn-verde" id="cob-manual">Cobrar</button>
+    </div>
+    <div class="fila" style="margin-top:8px">
+      <button class="btn btn-gris" id="cob-cancelar" style="flex:1">Cancelar</button>
+    </div>`);
+  const terminar = recibido => {
+    registrarVenta("efectivo", null);
+    const cambio = Math.max(0, recibido - total);
+    abrirModal(`
+      <div class="confirmacion">
+        <div style="font-size:64px">✅</div>
+        <p class="grande">Cobrado ${dinero(total)}</p>
+        <p style="font-size:28px;margin:10px 0">Cambio: <b class="ok">${dinero(cambio)}</b></p>
+        <button class="btn btn-verde" id="cob-listo" style="width:100%;font-size:24px;padding:18px">Listo</button>
+      </div>`);
+    $("#cob-listo").onclick = cerrarModal;
+  };
+  document.querySelectorAll("[data-pago]").forEach(b => b.onclick = () => terminar(parseFloat(b.dataset.pago)));
+  $("#cob-manual").onclick = () => {
+    const r = parseFloat($("#cob-recibido").value);
+    if (isNaN(r) || r < total) { alert("La cantidad es menor que el total."); return; }
+    terminar(r);
+  };
+  $("#cob-cancelar").onclick = cerrarModal;
+});
+$("#btn-fiar").addEventListener("click", () => {
+  if (!carrito.length) { alert("Primero escanea o toca un producto."); return; }
+  const total = totalCarrito();
+  abrirModal(`
+    <h2 style="text-align:center">Fiar <span class="grande">${dinero(total)}</span></h2>
+    <p style="text-align:center;font-size:20px;margin:8px 0">¿A quién se lo fías?</p>
+    <div class="denoms">
+      ${db.clientes.map(c => `<button class="denom" data-fiar-cliente="${c.id}">${esc(c.nombre)}<br><small>debe ${dinero(c.saldo)}</small></button>`).join("")}
+    </div>
+    <label>O cliente nuevo</label>
+    <div class="fila">
+      <input id="fiar-nuevo" type="text" placeholder="Nombre" style="flex:1;font-size:20px">
+      <button class="btn btn-ambar" id="fiar-nuevo-btn">Fiar</button>
+    </div>
+    <div class="fila" style="margin-top:8px">
+      <button class="btn btn-gris" id="fiar-cancelar" style="flex:1">Cancelar</button>
+    </div>`);
+  const terminar = cliente => {
+    registrarVenta("fiado", cliente);
+    abrirModal(`
+      <div class="confirmacion">
+        <div style="font-size:64px">📒</div>
+        <p class="grande">Fiado a ${esc(cliente.nombre)}</p>
+        <p style="font-size:22px;margin:10px 0">Ahora debe <b class="saldo">${dinero(cliente.saldo)}</b></p>
+        <button class="btn btn-verde" id="fiar-listo" style="width:100%;font-size:24px;padding:18px">Listo</button>
+      </div>`);
+    $("#fiar-listo").onclick = cerrarModal;
+  };
+  document.querySelectorAll("[data-fiar-cliente]").forEach(b => b.onclick = () => {
+    const c = db.clientes.find(x => x.id == b.dataset.fiarCliente);
+    if (c) terminar(c);
+  });
+  $("#fiar-nuevo-btn").onclick = () => {
+    const nombre = $("#fiar-nuevo").value.trim();
+    if (!nombre) { alert("Escribe el nombre del cliente."); return; }
+    const cliente = { id: Date.now(), nombre: nombre, saldo: 0, movimientos: [] };
+    db.clientes.push(cliente);
+    terminar(cliente);
+  };
+  $("#fiar-cancelar").onclick = cerrarModal;
+});
+
+/* ---------- fiado ---------- */
+function renderClientes() {
+  const lista = db.clientes.slice().sort((a, b) => b.saldo - a.saldo);
+  $("#clientes").innerHTML = lista.map(c => `
+    <tr>
+      <td>${esc(c.nombre)}</td>
+      <td class="${c.saldo > 0 ? "saldo" : "ok"}">${dinero(c.saldo)}</td>
+      <td style="white-space:nowrap">
+        <button class="btn btn-verde btn-chico" data-abonar="${c.id}">Abonar</button>
+        <button class="btn btn-gris btn-chico" data-historial="${c.id}">Historial</button>
+      </td>
+    </tr>`).join("") || '<tr><td colspan="3" class="nota">Todavía no hay clientes de fiado.</td></tr>';
+  document.querySelectorAll("[data-abonar]").forEach(b => b.onclick = () => {
+    const c = db.clientes.find(x => x.id == b.dataset.abonar);
+    abrirModal(`
+      <h2 style="text-align:center">Abono de ${esc(c.nombre)}</h2>
+      <p style="text-align:center;font-size:20px;margin:8px 0">Debe <b class="saldo">${dinero(c.saldo)}</b>. ¿Cuánto abona?</p>
+      <div class="denoms">
+        ${[20, 50, 100, 200, 500].map(m => `<button class="denom" data-abono="${m}">$${m}</button>`).join("")}
+        <button class="denom" data-abono="${c.saldo}">Todo<br>${dinero(c.saldo)}</button>
+      </div>
+      <label>O escribe la cantidad</label>
+      <div class="fila">
+        <input id="abono-manual" type="number" min="0" step="0.5" placeholder="0.00" style="flex:1;font-size:22px">
+        <button class="btn btn-verde" id="abono-btn">Abonar</button>
+      </div>
+      <div class="fila" style="margin-top:8px">
+        <button class="btn btn-gris" id="abono-cancelar" style="flex:1">Cancelar</button>
+      </div>`);
+    const terminar = monto => {
+      if (!monto || isNaN(monto) || monto <= 0) return;
+      c.saldo = Math.max(0, c.saldo - monto);
+      c.movimientos.push({ fecha: Date.now(), tipo: "abono", monto: monto, detalle: "Abono" });
+      db.ventas.push({ fecha: Date.now(), tipo: "abono", cliente: c.nombre, total: monto, detalle: "Abono de " + c.nombre });
+      guardar(); renderClientes();
+      abrirModal(`
+        <div class="confirmacion">
+          <div style="font-size:64px">✅</div>
+          <p class="grande">Abono de ${dinero(monto)}</p>
+          <p style="font-size:22px;margin:10px 0">${esc(c.nombre)} ahora debe <b class="${c.saldo > 0 ? "saldo" : "ok"}">${dinero(c.saldo)}</b></p>
+          <button class="btn btn-verde" id="abono-listo" style="width:100%;font-size:24px;padding:18px">Listo</button>
+        </div>`);
+      $("#abono-listo").onclick = cerrarModal;
+    };
+    document.querySelectorAll("[data-abono]").forEach(x => x.onclick = () => terminar(parseFloat(x.dataset.abono)));
+    $("#abono-btn").onclick = () => terminar(parseFloat($("#abono-manual").value));
+    $("#abono-cancelar").onclick = cerrarModal;
+  });
+  document.querySelectorAll("[data-historial]").forEach(b => b.onclick = () => {
+    const c = db.clientes.find(x => x.id == b.dataset.historial);
+    const movs = c.movimientos.slice().reverse().map(m => `
+      <tr><td>${new Date(m.fecha).toLocaleString("es-MX")}</td>
+      <td>${m.tipo === "fiado" ? "Fiado" : "Abono"}</td>
+      <td>${esc(m.detalle)}</td>
+      <td>${dinero(m.monto)}</td></tr>`).join("");
+    abrirModal(`<h2>${esc(c.nombre)} — debe ${dinero(c.saldo)}</h2>
+      <table><thead><tr><th>Fecha</th><th>Tipo</th><th>Detalle</th><th>Monto</th></tr></thead>
+      <tbody>${movs || '<tr><td colspan="4" class="nota">Sin movimientos.</td></tr>'}</tbody></table>
+      <div class="fila" style="margin-top:14px"><button class="btn btn-gris" id="hist-cerrar" style="flex:1">Cerrar</button></div>`);
+    $("#hist-cerrar").onclick = cerrarModal;
+  });
+}
+$("#btn-cliente").addEventListener("click", () => {
+  const nombre = $("#nuevo-cliente").value.trim();
+  if (!nombre) return;
+  db.clientes.push({ id: Date.now(), nombre: nombre, saldo: 0, movimientos: [] });
+  $("#nuevo-cliente").value = "";
+  guardar(); renderClientes();
+});
+
+/* ---------- productos ---------- */
+function renderProductos() {
+  const q = norm($("#buscar-prod").value.trim());
+  const lista = db.productos.filter(p => !q || norm(p.nombre).includes(q) || norm(p.categoria).includes(q));
+  $("#tabla-prod").innerHTML = lista.map(p => `
+    <tr>
+      <td>${p.imagen ? `<img class="thumb" src="${p.imagen}" alt="">` : ""} <button class="btn btn-gris btn-chico" data-foto="${p.id}">📷</button></td>
+      <td>${esc(p.nombre)}</td>
+      <td>${esc(p.categoria)}</td>
+      <td><input type="number" min="0" step="0.5" value="${p.precio == null ? "" : p.precio}" placeholder="sin precio" data-precio="${p.id}" style="width:100px"></td>
+      <td><input type="number" min="0" step="1" value="${p.existencia == null ? "" : p.existencia}" placeholder="—" data-existencia="${p.id}" style="width:90px"></td>
+      <td><input type="text" value="${esc(p.codigo || "")}" placeholder="escanear o escribir" data-codigo="${p.id}" style="width:170px"></td>
+    </tr>`).join("");
+  document.querySelectorAll("[data-precio]").forEach(inp => inp.onchange = () => {
+    const p = db.productos.find(x => x.id == inp.dataset.precio);
+    const v = parseFloat(inp.value);
+    p.precio = isNaN(v) ? null : v;
+    guardar(); renderGrid();
+  });
+  document.querySelectorAll("[data-existencia]").forEach(inp => inp.onchange = () => {
+    const p = db.productos.find(x => x.id == inp.dataset.existencia);
+    const v = parseInt(inp.value, 10);
+    p.existencia = isNaN(v) ? null : v;
+    guardar(); renderGrid();
+  });
+  document.querySelectorAll("[data-codigo]").forEach(inp => inp.onchange = () => {
+    const p = db.productos.find(x => x.id == inp.dataset.codigo);
+    p.codigo = inp.value.trim();
+    guardar();
+  });
+  document.querySelectorAll("[data-foto]").forEach(b => b.onclick = () => {
+    fotoParaId = b.dataset.foto;
+    $("#foto-input").click();
+  });
+}
+let fotoParaId = null;
+$("#foto-input").addEventListener("change", e => {
+  const file = e.target.files[0];
+  e.target.value = "";
+  if (!file || fotoParaId == null) return;
+  const img = new Image();
+  img.onload = () => {
+    const max = 200;
+    const escala = Math.min(1, max / Math.max(img.width, img.height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(img.width * escala);
+    canvas.height = Math.round(img.height * escala);
+    canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+    const p = db.productos.find(x => x.id == fotoParaId);
+    if (p) { p.imagen = canvas.toDataURL("image/jpeg", 0.72); guardar(); renderGrid(); renderProductos(); }
+    URL.revokeObjectURL(img.src);
+  };
+  img.src = URL.createObjectURL(file);
+});
+$("#buscar-prod").addEventListener("input", renderProductos);
+$("#btn-nuevo-prod").addEventListener("click", () => {
+  const nombre = $("#np-nombre").value.trim();
+  const precio = parseFloat($("#np-precio").value);
+  const categoria = $("#np-cat").value.trim() || "Otros";
+  if (!nombre) { alert("Ponle nombre al producto."); return; }
+  db.productos.push({ id: Date.now(), nombre: nombre, categoria: categoria, precio: isNaN(precio) ? null : precio, existencia: null, codigo: "" });
+  $("#np-nombre").value = ""; $("#np-precio").value = ""; $("#np-cat").value = "";
+  guardar(); renderCats(); renderGrid(); renderProductos();
+});
+
+/* ---------- corte y respaldo ---------- */
+function esHoy(ts) {
+  const a = new Date(ts), b = new Date();
+  return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+}
+function renderCorte() {
+  const hoy = db.ventas.filter(v => esHoy(v.fecha));
+  const suma = tipo => hoy.filter(v => v.tipo === tipo).reduce((s, v) => s + v.total, 0);
+  const efectivo = suma("efectivo"), fiado = suma("fiado"), abonos = suma("abono");
+  const deudaTotal = db.clientes.reduce((s, c) => s + c.saldo, 0);
+  $("#corte-resumen").innerHTML = `
+    <table>
+      <tr><td>Ventas en efectivo</td><td><b>${dinero(efectivo)}</b></td></tr>
+      <tr><td>Abonos de fiado</td><td><b>${dinero(abonos)}</b></td></tr>
+      <tr><td>Total cobrado hoy</td><td class="grande ok">${dinero(efectivo + abonos)}</td></tr>
+      <tr><td>Fiado nuevo de hoy</td><td><b>${dinero(fiado)}</b></td></tr>
+      <tr><td>Deuda total de clientes</td><td class="saldo">${dinero(deudaTotal)}</td></tr>
+    </table>`;
+  $("#corte-ventas").innerHTML = hoy.slice().reverse().map(v => `
+    <tr>
+      <td>${new Date(v.fecha).toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit" })}</td>
+      <td>${v.tipo === "efectivo" ? "Efectivo" : v.tipo === "fiado" ? "Fiado" : "Abono"}${v.cliente ? " — " + esc(v.cliente) : ""}</td>
+      <td>${esc(v.detalle)}</td>
+      <td>${dinero(v.total)}</td>
+    </tr>`).join("") || '<tr><td colspan="4" class="nota">Todavía no hay ventas hoy.</td></tr>';
+  renderAdmin();
+}
+$("#btn-exportar").addEventListener("click", () => {
+  db.ultimoRespaldo = Date.now(); guardar(); renderAdmin();
+  const blob = new Blob([JSON.stringify(db, null, 2)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "respaldo-punto-de-venta-" + new Date().toISOString().slice(0, 10) + ".json";
+  a.click();
+  URL.revokeObjectURL(a.href);
+});
+$("#importar").addEventListener("change", e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const datos = JSON.parse(reader.result);
+      if (!datos || !Array.isArray(datos.productos)) throw new Error("formato");
+      if (!confirm("Esto reemplaza todos los datos actuales con los del respaldo. ¿Seguro?")) return;
+      db = datos; guardar();
+      carrito = []; catActiva = "Todas";
+      renderCats(); renderGrid(); renderCarrito(); renderClientes(); renderProductos(); renderCorte();
+      alert("Respaldo importado.");
+    } catch (err) { alert("Ese archivo no es un respaldo válido."); }
+  };
+  reader.readAsText(file);
+  e.target.value = "";
+});
+
+/* ---------- copias automáticas ---------- */
+function respaldoAutomatico() {
+  const hoy = new Date().toDateString();
+  if (db.respaldos.some(r => new Date(r.fecha).toDateString() === hoy)) return;
+  db.respaldos.push({ fecha: Date.now(), datos: JSON.stringify({ productos: db.productos, clientes: db.clientes, ventas: db.ventas }) });
+  db.respaldos = db.respaldos.slice(-7);
+  guardar();
+}
+function renderAdmin() {
+  const ult = db.ultimoRespaldo ? new Date(db.ultimoRespaldo).toLocaleDateString("es-MX") : "nunca";
+  const dias = db.ultimoRespaldo ? Math.floor((Date.now() - db.ultimoRespaldo) / 86400000) : 999;
+  $("#respaldo-info").innerHTML = "Último respaldo guardado/mandado: <b>" + ult + "</b>" +
+    (dias > 7 ? ' <span class="saldo">⚠️ Ya pasaron más de 7 días, manda uno.</span>' : "");
+  $("#snapshots").innerHTML = db.respaldos.slice().reverse().map((r, i) => {
+    const idx = db.respaldos.length - 1 - i;
+    return `<tr><td>${new Date(r.fecha).toLocaleString("es-MX")}</td>
+      <td><button class="btn btn-gris btn-chico" data-restaurar="${idx}">Restaurar este día</button></td></tr>`;
+  }).join("") || '<tr><td class="nota">Todavía no hay copias automáticas.</td></tr>';
+  document.querySelectorAll("[data-restaurar]").forEach(b => b.onclick = () => {
+    const r = db.respaldos[b.dataset.restaurar];
+    if (!confirm("Esto regresa productos, clientes y ventas a como estaban el " + new Date(r.fecha).toLocaleString("es-MX") + ". ¿Seguro?")) return;
+    const datos = JSON.parse(r.datos);
+    db.productos = datos.productos; db.clientes = datos.clientes; db.ventas = datos.ventas;
+    carrito = [];
+    guardar();
+    renderCats(); renderGrid(); renderCarrito(); renderClientes(); renderProductos(); renderCorte();
+    alert("Listo, se restauró la copia.");
+  });
+  $("#ajuste-telefono").value = db.telefono || "";
+}
+$("#btn-compartir").addEventListener("click", async () => {
+  const nombre = "respaldo-punto-de-venta-" + new Date().toISOString().slice(0, 10) + ".json";
+  const archivo = new File([JSON.stringify(db, null, 2)], nombre, { type: "application/json" });
+  db.ultimoRespaldo = Date.now(); guardar(); renderAdmin();
+  if (navigator.canShare && navigator.canShare({ files: [archivo] })) {
+    try { await navigator.share({ files: [archivo], title: "Respaldo punto de venta" }); return; } catch (e) {}
+  }
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(archivo);
+  a.download = nombre;
+  a.click();
+  URL.revokeObjectURL(a.href);
+});
+$("#btn-telefono").addEventListener("click", () => {
+  db.telefono = $("#ajuste-telefono").value.trim();
+  guardar(); alert("Teléfono guardado.");
+});
+$("#btn-pin").addEventListener("click", () => {
+  const nuevo = $("#ajuste-pin").value.trim();
+  if (!/^\d{4,8}$/.test(nuevo)) { alert("La clave debe ser de 4 a 8 números."); return; }
+  db.pin = nuevo; $("#ajuste-pin").value = "";
+  guardar(); alert("Clave cambiada. Guárdala bien y compártela con tu hermano.");
+});
+
+/* ---------- deshacer última venta ---------- */
+$("#btn-deshacer").addEventListener("click", () => {
+  const v = db.ventas[db.ventas.length - 1];
+  if (!v) { alert("Todavía no hay ventas que deshacer."); return; }
+  const tipo = v.tipo === "efectivo" ? "Cobro" : v.tipo === "fiado" ? "Fiado" : "Abono";
+  abrirModal(`
+    <h2 style="text-align:center">↩️ Deshacer última venta</h2>
+    <p style="text-align:center;font-size:20px;margin:10px 0">${tipo} de <b>${dinero(v.total)}</b>${v.cliente ? " — " + esc(v.cliente) : ""}<br><small>${esc(v.detalle)}</small></p>
+    <p style="text-align:center">¿Seguro que quieres borrar esta venta?</p>
+    <div class="fila" style="margin-top:14px">
+      <button class="btn btn-rojo" id="deshacer-si" style="flex:1">Sí, deshacer</button>
+      <button class="btn btn-gris" id="deshacer-no" style="flex:1">No</button>
+    </div>`);
+  $("#deshacer-no").onclick = cerrarModal;
+  $("#deshacer-si").onclick = () => {
+    db.ventas.pop();
+    if (v.items) for (const l of v.items) {
+      if (l.id == null) continue;
+      const p = db.productos.find(x => x.id === l.id);
+      if (p && p.existencia != null) p.existencia += l.cant;
+    }
+    if (v.cliente) {
+      const c = db.clientes.find(x => x.nombre === v.cliente);
+      if (c) {
+        if (v.tipo === "fiado") c.saldo = Math.max(0, c.saldo - v.total);
+        if (v.tipo === "abono") c.saldo += v.total;
+        for (let i = c.movimientos.length - 1; i >= 0; i--) {
+          if (c.movimientos[i].tipo === v.tipo && c.movimientos[i].monto === v.total) {
+            c.movimientos.splice(i, 1);
+            break;
+          }
+        }
+      }
+    }
+    guardar();
+    renderGrid(); renderClientes(); renderProductos();
+    abrirModal(`
+      <div class="confirmacion">
+        <div style="font-size:64px">↩️</div>
+        <p class="grande">Venta deshecha</p>
+        <button class="btn btn-verde" id="deshacer-listo" style="width:100%;font-size:24px;padding:18px;margin-top:12px">Listo</button>
+      </div>`);
+    $("#deshacer-listo").onclick = cerrarModal;
+  };
+});
+
+/* ---------- ayuda y pantalla ---------- */
+$("#btn-ayuda").addEventListener("click", () => {
+  const tel = (db.telefono || "").replace(/\D/g, "");
+  const wa = tel ? (tel.startsWith("52") ? tel : "52" + tel) : "";
+  abrirModal(`
+    <h2 style="text-align:center;font-size:26px">🆘 ¿Algo salió mal?</h2>
+    <div style="font-size:19px;line-height:1.45">
+      <p style="margin:14px 0"><b>🔫 La pistola no escanea</b><br>Revisa que esté conectada. Toca el cuadrito verde que dice "Escanea el producto aquí" y vuelve a escanear. Si sigue sin funcionar, toca los productos en la pantalla: se puede vender igual.</p>
+      <p style="margin:14px 0"><b>😬 Te equivocaste al cobrar o fiar</b><br>Toca el botón "↩️ Deshacer última venta" y esa venta se borra.</p>
+      <p style="margin:14px 0"><b>💡 Se fue la luz o se cerró todo</b><br>Abre el punto de venta de nuevo. Todo sigue guardado, hasta lo que llevabas en el ticket.</p>
+      <p style="margin:14px 0"><b>📱 La pantalla se apagó</b><br>Tócala para despertarla. Tus ventas no se borran.</p>
+    </div>
+    ${tel ? `<div class="fila" style="margin-top:14px">
+      <a class="btn btn-verde" href="tel:${tel}" style="flex:1;text-decoration:none">📞 Llamar a Raúl</a>
+      <a class="btn btn-gris" href="https://wa.me/${wa}" target="_blank" style="flex:1;text-decoration:none">💬 WhatsApp</a>
+    </div>` : ""}
+    <div class="fila" style="margin-top:10px">
+      <button class="btn btn-gris" id="ayuda-cerrar" style="flex:1;font-size:22px;padding:16px">Cerrar</button>
+    </div>`);
+  $("#ayuda-cerrar").onclick = cerrarModal;
+});
+$("#btn-pantalla").addEventListener("click", () => {
+  if (document.fullscreenElement) document.exitFullscreen();
+  else document.documentElement.requestFullscreen().catch(() => {});
+});
+async function mantenerPantalla() {
+  try { if ("wakeLock" in navigator) await navigator.wakeLock.request("screen"); } catch (e) {}
+}
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") mantenerPantalla(); });
+
+/* ---------- inicio ---------- */
+respaldoAutomatico();
+mantenerPantalla();
+renderCats();
+renderGrid();
+renderCarrito();
+renderClientes();
+renderProductos();
+enfocarScan();
+if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
+</script>
+</body>
+</html>
