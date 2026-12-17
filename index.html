@@ -28,6 +28,8 @@
   .fila { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
   input[type=text], input[type=number], input[type=search], select { padding: 12px; border: 2px solid #cfd8d3; border-radius: 10px; font-size: 16px; width: 100%; background: #fff; }
   #scan { border-color: #0e7a5f; font-size: 20px; padding: 16px; }
+  #camara-lector { position: relative; overflow: hidden; }
+  #camara-lector video, #camara-lector canvas { width: 100% !important; height: 100% !important; object-fit: cover; position: absolute; inset: 0; }
   .cats { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
   .cats button { border: 2px solid #0e7a5f; background: #fff; color: #0e7a5f; padding: 12px 18px; border-radius: 999px; font-size: 17px; cursor: pointer; }
   .cats button.activo { background: #0e7a5f; color: #fff; font-weight: 700; }
@@ -70,7 +72,7 @@
 </head>
 <body>
 <header>
-  <h1>🛒 Punto de Venta <small style="font-size:12px;opacity:.7">v8</small></h1>
+  <h1>🛒 Punto de Venta <small style="font-size:12px;opacity:.7">v9</small></h1>
   <nav>
     <button data-tab="vender" class="activo">Vender</button>
     <button data-tab="fiado">Fiado</button>
@@ -468,26 +470,40 @@ async function abrirCamara() {
   })();
 }
 async function abrirLectorIphone() {
-  // iPhone / Safari: lector html5-qrcode, abre la cámara una sola vez
+  // iPhone / Safari: lector Quagga, especializado en códigos de barras de productos
   $("#camara-video").style.display = "none";
-  $("#camara-lector").style.display = "block";
+  const lector = $("#camara-lector");
+  lector.style.display = "block";
+  lector.innerHTML = "";
   estadoCamara("Cargando lector…");
   try {
-    if (!window.Html5Qrcode) await new Promise((ok, mal) => {
+    if (!window.Quagga) await new Promise((ok, mal) => {
       const sc = document.createElement("script");
-      sc.src = "https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js";
+      sc.src = "https://cdn.jsdelivr.net/npm/@ericblade/quagga2@1.8.4/dist/quagga.min.js";
       sc.onload = ok; sc.onerror = mal;
       document.head.appendChild(sc);
     });
-    const F = Html5QrcodeSupportedFormats;
-    lectorHtml5 = new Html5Qrcode("camara-lector", { formatsToSupport: [F.EAN_13, F.EAN_8, F.UPC_A, F.UPC_E, F.CODE_128, F.CODE_39], verbose: false });
+    await new Promise((ok, mal) => {
+      Quagga.init({
+        inputStream: { type: "LiveStream", target: lector, constraints: { facingMode: "environment", width: { ideal: 1920 }, height: { ideal: 1080 } } },
+        locator: { patchSize: "medium", halfSample: true },
+        numOfWorkers: 0,
+        frequency: 10,
+        decoder: { readers: ["ean_reader", "ean_8_reader", "upc_reader", "upc_e_reader", "code_128_reader", "code_39_reader"] },
+        locate: true
+      }, (err) => err ? mal(err) : ok());
+    });
     let intentos = 0;
-    await lectorHtml5.start(
-      { facingMode: "environment", width: { ideal: 1920 }, height: { ideal: 1080 } },
-      { fps: 15, qrbox: { width: 310, height: 200 } },
-      (texto) => { if (camaraActiva) codigoEscaneado(texto); },
-      () => { intentos++; if (camaraActiva && intentos % 30 === 0) estadoCamara("Buscando código… acércalo al recuadro"); }
-    );
+    Quagga.onProcessed(() => { intentos++; if (camaraActiva && intentos % 20 === 0) estadoCamara("Buscando código… acércalo al recuadro"); });
+    Quagga.onDetected((resultado) => {
+      if (!camaraActiva || !resultado || !resultado.codeResult) return;
+      const codigo = resultado.codeResult.code;
+      const errores = (resultado.codeResult.decodedCodes || []).filter(d => d.error !== undefined).map(d => d.error);
+      const errorPromedio = errores.length ? errores.reduce((a, b) => a + b, 0) / errores.length : 0;
+      if (codigo && errorPromedio < 0.25) codigoEscaneado(codigo);
+    });
+    Quagga.start();
+    lectorHtml5 = Quagga;
     estadoCamara("Lector listo: acerca el código de barras");
   } catch (e) {
     estadoCamara("No se pudo abrir el lector: " + (e && e.message ? e.message : e));
@@ -498,7 +514,7 @@ function cerrarStreamCamara() {
 }
 function cerrarCamara() {
   camaraActiva = false;
-  if (lectorHtml5) { const l = lectorHtml5; lectorHtml5 = null; l.stop().then(() => l.clear()).catch(() => {}); }
+  if (lectorHtml5) { const l = lectorHtml5; lectorHtml5 = null; try { l.offDetected(); l.offProcessed(); l.stop(); } catch (e) {} }
   cerrarStreamCamara();
   $("#camara-lector").style.display = "none";
   $("#camara-video").style.display = "block";
