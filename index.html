@@ -498,11 +498,12 @@ async function abrirCamara() {
       });
       const F = Html5QrcodeSupportedFormats;
       lectorHtml5 = new Html5Qrcode("camara-lector", { formatsToSupport: [F.EAN_13, F.EAN_8, F.UPC_A, F.UPC_E, F.CODE_128, F.CODE_39], verbose: false });
+      let intentos = 0;
       await lectorHtml5.start(
-        { facingMode: "environment" },
-        { fps: 12, qrbox: { width: 300, height: 180 }, aspectRatio: 1.6 },
+        { facingMode: "environment", width: { ideal: 1920 }, height: { ideal: 1080 } },
+        { fps: 15, qrbox: { width: Math.min(330, Math.floor(window.innerWidth * 0.88)), height: 200 }, aspectRatio: 1.6 },
         (texto) => { if (camaraActiva) codigoEscaneado(texto); },
-        () => {}
+        () => { intentos++; if (camaraActiva && intentos % 30 === 0) estadoCamara("Buscando código… acércalo al recuadro"); }
       );
       estadoCamara("Lector listo: acerca el código de barras");
     } catch (e) {
