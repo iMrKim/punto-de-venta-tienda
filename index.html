@@ -461,6 +461,8 @@ function codigoEscaneado(codigo) {
 async function abrirCamara() {
   $("#camara-fondo").style.display = "flex";
   estadoCamara("Apunta al código de barras");
+  camaraActiva = true;
+  if (!("BarcodeDetector" in window)) { abrirLectorIphone(); return; }
   try {
     camaraStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
   } catch (e) {
@@ -471,44 +473,41 @@ async function abrirCamara() {
   const video = $("#camara-video");
   video.srcObject = camaraStream;
   await video.play().catch(() => {});
-  camaraActiva = true;
-  if ("BarcodeDetector" in window) {
-    const detector = new BarcodeDetector({ formats: ["ean_13", "ean_8", "upc_a", "upc_e", "code_128", "code_39"] });
-    (async function ciclo() {
-      while (camaraActiva) {
-        try {
-          const codigos = await detector.detect(video);
-          if (codigos.length) codigoEscaneado(codigos[0].rawValue);
-        } catch (e) {}
-        await new Promise(r => setTimeout(r, 200));
-      }
-    })();
-  } else {
-    // iPhone / Safari: lector html5-qrcode cargado de internet la primera vez
-    cerrarStreamCamara();
-    $("#camara-video").style.display = "none";
-    $("#camara-lector").style.display = "block";
-    estadoCamara("Cargando lector…");
-    try {
-      if (!window.Html5Qrcode) await new Promise((ok, mal) => {
-        const sc = document.createElement("script");
-        sc.src = "https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js";
-        sc.onload = ok; sc.onerror = mal;
-        document.head.appendChild(sc);
-      });
-      const F = Html5QrcodeSupportedFormats;
-      lectorHtml5 = new Html5Qrcode("camara-lector", { formatsToSupport: [F.EAN_13, F.EAN_8, F.UPC_A, F.UPC_E, F.CODE_128, F.CODE_39], verbose: false });
-      let intentos = 0;
-      await lectorHtml5.start(
-        { facingMode: "environment", width: { ideal: 1920 }, height: { ideal: 1080 } },
-        { fps: 15, qrbox: { width: Math.min(330, Math.floor(window.innerWidth * 0.88)), height: 200 }, aspectRatio: 1.6 },
-        (texto) => { if (camaraActiva) codigoEscaneado(texto); },
-        () => { intentos++; if (camaraActiva && intentos % 30 === 0) estadoCamara("Buscando código… acércalo al recuadro"); }
-      );
-      estadoCamara("Lector listo: acerca el código de barras");
-    } catch (e) {
-      estadoCamara("No se pudo abrir el lector. Revisa el internet y el permiso de cámara.");
+  const detector = new BarcodeDetector({ formats: ["ean_13", "ean_8", "upc_a", "upc_e", "code_128", "code_39"] });
+  (async function ciclo() {
+    while (camaraActiva) {
+      try {
+        const codigos = await detector.detect(video);
+        if (codigos.length) codigoEscaneado(codigos[0].rawValue);
+      } catch (e) {}
+      await new Promise(r => setTimeout(r, 200));
     }
+  })();
+}
+async function abrirLectorIphone() {
+  // iPhone / Safari: lector html5-qrcode, abre la cámara una sola vez
+  $("#camara-video").style.display = "none";
+  $("#camara-lector").style.display = "block";
+  estadoCamara("Cargando lector…");
+  try {
+    if (!window.Html5Qrcode) await new Promise((ok, mal) => {
+      const sc = document.createElement("script");
+      sc.src = "https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js";
+      sc.onload = ok; sc.onerror = mal;
+      document.head.appendChild(sc);
+    });
+    const F = Html5QrcodeSupportedFormats;
+    lectorHtml5 = new Html5Qrcode("camara-lector", { formatsToSupport: [F.EAN_13, F.EAN_8, F.UPC_A, F.UPC_E, F.CODE_128, F.CODE_39], verbose: false });
+    let intentos = 0;
+    await lectorHtml5.start(
+      { facingMode: "environment" },
+      { fps: 15, qrbox: { width: 260, height: 160 } },
+      (texto) => { if (camaraActiva) codigoEscaneado(texto); },
+      () => { intentos++; if (camaraActiva && intentos % 30 === 0) estadoCamara("Buscando código… acércalo al recuadro"); }
+    );
+    estadoCamara("Lector listo: acerca el código de barras");
+  } catch (e) {
+    estadoCamara("No se pudo abrir el lector: " + (e && e.message ? e.message : e));
   }
 }
 function cerrarStreamCamara() {
