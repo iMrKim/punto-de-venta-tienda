@@ -304,7 +304,7 @@ document.querySelectorAll("nav button[data-tab]").forEach(b => b.addEventListene
   if ((tab === "productos" || tab === "corte") && !adminDesbloqueado) { pedirPin(tab); return; }
   mostrarTab(tab);
 }));
-function enfocarScan() { if (!modalAbierto) setTimeout(() => $("#scan").focus(), 50); }
+function enfocarScan() { if (!modalAbierto && window.matchMedia("(pointer: fine)").matches) setTimeout(() => $("#scan").focus(), 50); }
 
 /* ---------- modal ---------- */
 function abrirModal(html) { $("#modal").innerHTML = html; $("#modal-fondo").style.display = "flex"; modalAbierto = true; }
