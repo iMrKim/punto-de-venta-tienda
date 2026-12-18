@@ -72,7 +72,7 @@
 </head>
 <body>
 <header>
-  <h1>🛒 Punto de Venta <small style="font-size:12px;opacity:.7">v10</small></h1>
+  <h1>🛒 Punto de Venta <small style="font-size:12px;opacity:.7">v11</small></h1>
   <span id="sync-estado" style="font-size:14px;opacity:.9"></span>
   <nav>
     <button data-tab="vender" class="activo">Vender</button>
@@ -726,12 +726,22 @@ function renderProductos() {
   $("#tabla-prod").innerHTML = lista.map(p => `
     <tr>
       <td>${p.imagen ? `<img class="thumb" src="${p.imagen}" alt="">` : ""} <button class="btn btn-gris btn-chico" data-foto="${p.id}">📷</button></td>
-      <td>${esc(p.nombre)}</td>
-      <td>${esc(p.categoria)}</td>
+      <td><input type="text" value="${esc(p.nombre)}" data-nombre="${p.id}" style="width:170px"></td>
+      <td><input type="text" value="${esc(p.categoria)}" data-categoria="${p.id}" style="width:140px"></td>
       <td><input type="number" min="0" step="0.5" value="${p.precio == null ? "" : p.precio}" placeholder="sin precio" data-precio="${p.id}" style="width:100px"></td>
       <td><input type="number" min="0" step="1" value="${p.existencia == null ? "" : p.existencia}" placeholder="—" data-existencia="${p.id}" style="width:90px"></td>
       <td><input type="text" value="${esc(p.codigo || "")}" placeholder="escanear o escribir" data-codigo="${p.id}" style="width:170px"></td>
     </tr>`).join("");
+  document.querySelectorAll("[data-nombre]").forEach(inp => inp.onchange = () => {
+    const p = db.productos.find(x => x.id == inp.dataset.nombre);
+    if (inp.value.trim()) p.nombre = inp.value.trim();
+    guardar(); renderGrid();
+  });
+  document.querySelectorAll("[data-categoria]").forEach(inp => inp.onchange = () => {
+    const p = db.productos.find(x => x.id == inp.dataset.categoria);
+    if (inp.value.trim()) p.categoria = inp.value.trim();
+    guardar(); renderCats(); renderGrid();
+  });
   document.querySelectorAll("[data-precio]").forEach(inp => inp.onchange = () => {
     const p = db.productos.find(x => x.id == inp.dataset.precio);
     const v = parseFloat(inp.value);
