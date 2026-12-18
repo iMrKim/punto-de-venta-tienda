@@ -72,7 +72,8 @@
 </head>
 <body>
 <header>
-  <h1>🛒 Punto de Venta <small style="font-size:12px;opacity:.7">v9</small></h1>
+  <h1>🛒 Punto de Venta <small style="font-size:12px;opacity:.7">v10</small></h1>
+  <span id="sync-estado" style="font-size:14px;opacity:.9"></span>
   <nav>
     <button data-tab="vender" class="activo">Vender</button>
     <button data-tab="fiado">Fiado</button>
@@ -195,9 +196,24 @@
     </div>
   </div>
 </div>
+<div id="login-fondo" style="display:none;position:fixed;inset:0;background:#0e7a5f;z-index:70;align-items:center;justify-content:center;padding:20px">
+  <div style="background:#fff;border-radius:16px;padding:26px;max-width:420px;width:100%;text-align:center">
+    <div style="font-size:52px">🛒</div>
+    <h2 style="margin:8px 0">Tienda de Abarrotes</h2>
+    <p class="nota">Escribe la clave familiar para que este teléfono vea lo mismo que los demás. Solo se pide una vez.</p>
+    <input id="login-correo" type="email" value="tienda.abarrotes@gmail.com" style="margin:10px 0;text-align:center">
+    <input id="login-clave" type="password" placeholder="Clave familiar" style="margin:10px 0;text-align:center;font-size:22px">
+    <p id="login-error" style="color:#c0392b;min-height:22px"></p>
+    <button class="btn btn-verde" id="btn-login" style="width:100%;font-size:22px;padding:16px">Entrar</button>
+    <button class="btn btn-gris" id="btn-sin-sync" style="width:100%;margin-top:10px">Usar sin sincronizar</button>
+  </div>
+</div>
 <div id="modal-fondo"><div id="modal"></div></div>
 <input id="foto-input" type="file" accept="image/*" style="display:none">
 
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script>
 "use strict";
 const SEMILLA = [];
@@ -207,6 +223,9 @@ const dinero = n => "$" + Number(n).toFixed(2);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const norm = s => String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 
+let aplicandoRemoto = false, syncTimer = null, firestoreDoc = null, escuchandoSync = false;
+let dispositivoId = localStorage.getItem("pos_dispositivo") || ("tel-" + Date.now() + "-" + Math.floor(Math.random() * 1e6));
+localStorage.setItem("pos_dispositivo", dispositivoId);
 let db = null;
 try { db = JSON.parse(localStorage.getItem("pos_tienda_v1")); } catch (e) { db = null; }
 if (!db || !Array.isArray(db.productos)) {
@@ -217,7 +236,11 @@ if (!db || !Array.isArray(db.productos)) {
   db = { productos: productos, clientes: [], ventas: [] };
   guardar();
 }
-function guardar() { localStorage.setItem("pos_tienda_v1", JSON.stringify(db)); }
+function guardar() {
+  if (!aplicandoRemoto) db.actualizado = Date.now();
+  localStorage.setItem("pos_tienda_v1", JSON.stringify(db));
+  programarSubida();
+}
 
 (function () {
   const existentes = new Set(db.productos.map(p => p.nombre.toLowerCase()));
@@ -753,7 +776,7 @@ $("#foto-input").addEventListener("change", e => {
 $("#buscar-prod").addEventListener("input", renderProductos);
 $("#btn-borrar-productos").addEventListener("click", () => {
   if (!confirm("¿Borrar TODOS los productos? Las ventas y fiados no se borran.")) return;
-  db.productos = []; guardar(); renderCats(); renderGrid(); renderProductos();
+  db.borrados = [...new Set([...(db.borrados || []), ...db.productos.map(p => p.id)])]; db.productos = []; guardar(); renderCats(); renderGrid(); renderProductos();
   alert("Productos borrados. Escanea un código para registrar el primero.");
 });
 $("#btn-nuevo-prod").addEventListener("click", () => {
@@ -951,6 +974,94 @@ async function mantenerPantalla() {
 }
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") mantenerPantalla(); });
 
+
+/* ---------- sincronización Firebase (misma libreta en todos los teléfonos) ---------- */
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyDstjRRag4o0bKzHp9vv970_ju9gRyDfMU",
+  authDomain: "tienda-abarrotes-31131.firebaseapp.com",
+  projectId: "tienda-abarrotes-31131",
+  storageBucket: "tienda-abarrotes-31131.firebasestorage.app",
+  messagingSenderId: "664035017175",
+  appId: "1:664035017175:web:06bd71dc91096631c78b92"
+};
+function estadoSync(txt) { const el = $("#sync-estado"); if (el) el.textContent = txt; }
+function programarSubida() {
+  if (!firestoreDoc || aplicandoRemoto) return;
+  clearTimeout(syncTimer);
+  syncTimer = setTimeout(subirDatos, 1500);
+}
+function subirDatos() {
+  if (!firestoreDoc) return;
+  estadoSync("⏳ Guardando…");
+  firestoreDoc.set({
+    productos: db.productos, clientes: db.clientes, ventas: db.ventas,
+    pin: db.pin, telefono: db.telefono, borrados: db.borrados || [],
+    actualizado: db.actualizado || Date.now(), origen: dispositivoId
+  }).then(() => estadoSync("☁️ Sincronizado"))
+    .catch(() => estadoSync(navigator.onLine ? "⚠️ No se pudo sincronizar" : "📴 Sin internet, se sube solo"));
+}
+function aplicarRemoto(data) {
+  if (!data || data.origen === dispositivoId) return;
+  const remotoNuevo = (data.actualizado || 0) > (db.actualizado || 0);
+  const borrados = new Set([...(db.borrados || []), ...(data.borrados || [])]);
+  const prodPorId = new Map(db.productos.map(p => [p.id, p]));
+  for (const p of (data.productos || [])) if (remotoNuevo || !prodPorId.has(p.id)) prodPorId.set(p.id, p);
+  const productos = [...prodPorId.values()].filter(p => !borrados.has(p.id));
+  const cliPorId = new Map(db.clientes.map(c => [c.id, c]));
+  for (const c of (data.clientes || [])) {
+    const local = cliPorId.get(c.id);
+    if (!local || (c.movimientos || []).length >= (local.movimientos || []).length) cliPorId.set(c.id, c);
+  }
+  const claveVenta = v => [v.fecha, v.tipo, v.total, v.detalle].join("|");
+  const ventasPorClave = new Map(db.ventas.map(v => [claveVenta(v), v]));
+  for (const v of (data.ventas || [])) if (!ventasPorClave.has(claveVenta(v))) ventasPorClave.set(claveVenta(v), v);
+  const ventas = [...ventasPorClave.values()].sort((a, b) => a.fecha - b.fecha);
+  aplicandoRemoto = true;
+  db.productos = productos;
+  db.clientes = [...cliPorId.values()];
+  db.ventas = ventas;
+  db.borrados = [...borrados];
+  if (remotoNuevo) { db.pin = data.pin || db.pin; db.telefono = data.telefono || db.telefono; }
+  db.actualizado = Math.max(db.actualizado || 0, data.actualizado || 0);
+  localStorage.setItem("pos_tienda_v1", JSON.stringify(db));
+  aplicandoRemoto = false;
+  renderCats(); renderGrid(); renderClientes(); renderProductos(); renderCorte();
+  estadoSync("☁️ Sincronizado");
+  programarSubida();
+}
+function iniciarSync() {
+  if (!window.firebase) { estadoSync(""); return; }
+  try { firebase.initializeApp(FIREBASE_CONFIG); } catch (e) {}
+  const auth = firebase.auth();
+  const fs = firebase.firestore();
+  fs.enablePersistence({ synchronizeTabs: true }).catch(() => {});
+  auth.onAuthStateChanged(user => {
+    if (user) {
+      $("#login-fondo").style.display = "none";
+      if (!escuchandoSync) {
+        escuchandoSync = true;
+        firestoreDoc = fs.collection("tienda").doc("datos");
+        firestoreDoc.onSnapshot(doc => { if (doc.exists) aplicarRemoto(doc.data()); else subirDatos(); },
+          () => estadoSync("⚠️ No se pudo sincronizar"));
+        programarSubida();
+      }
+    } else if (!localStorage.getItem("pos_sin_sync")) {
+      $("#login-fondo").style.display = "flex";
+    }
+  });
+  $("#btn-login").addEventListener("click", () => {
+    $("#login-error").textContent = "Entrando…";
+    auth.signInWithEmailAndPassword($("#login-correo").value.trim(), $("#login-clave").value)
+      .catch(() => { $("#login-error").textContent = "Clave incorrecta o falta crear el usuario en Firebase."; });
+  });
+  $("#btn-sin-sync").addEventListener("click", () => {
+    localStorage.setItem("pos_sin_sync", "1");
+    $("#login-fondo").style.display = "none";
+    estadoSync("📴 Sin sincronizar");
+  });
+  window.addEventListener("online", programarSubida);
+}
+
 /* ---------- inicio ---------- */
 respaldoAutomatico();
 mantenerPantalla();
@@ -960,6 +1071,7 @@ renderCarrito();
 renderClientes();
 renderProductos();
 enfocarScan();
+iniciarSync();
 if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
 </script>
 </body>
