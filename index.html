@@ -40,6 +40,9 @@
   .prod .sinprecio { color: #c0392b; font-size: 15px; }
   .prod .stock { display: block; font-size: 12px; color: #7a8a81; margin-top: 2px; }
   .prod .stock.bajo { color: #c0392b; font-weight: 700; }
+  .productos.destacados { grid-template-columns: repeat(auto-fill, minmax(195px, 1fr)); }
+  .productos.destacados .prod { min-height: 118px; font-size: 19px; border-color: #bfe3d6; }
+  .productos.destacados .prod .precio { font-size: 29px; }
   .prod img { width: 100%; height: 110px; object-fit: cover; border-radius: 8px; margin-bottom: 6px; display: block; }
   .thumb { width: 46px; height: 46px; object-fit: cover; border-radius: 8px; vertical-align: middle; }
   table { width: 100%; border-collapse: collapse; font-size: 17px; }
@@ -72,7 +75,7 @@
 </head>
 <body>
 <header>
-  <h1>🛒 Punto de Venta <small style="font-size:12px;opacity:.7">v11</small></h1>
+  <h1>🛒 Punto de Venta <small style="font-size:12px;opacity:.7">v12</small></h1>
   <span id="sync-estado" style="font-size:14px;opacity:.9"></span>
   <nav>
     <button data-tab="vender" class="activo">Vender</button>
@@ -216,7 +219,27 @@
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script>
 "use strict";
-const SEMILLA = [];
+const CATALOGO_VERSION = "2026-12-20";
+const DESTACADOS = ["Coca 600 ml","Coca 3 L","Coca retornable","Agua 1 L","Electrolit","Yakult","Bimbo grande","Tortillas Tía Rosa (15 pzas)","Queso 1/4","Jamón de pavo americano Fud","Papa","Tomate","Cebolla blanca","Limón","Boing 500 ml","Jumex cajita 237 ml","Gamesa (todas)","Totis","Salchicha Fud","Crema Lala 196 g","Azucaradas","Refresco 600 ml","Volt","Carlos V"];
+const SEMILLA = [
+["Energéticas e hidratantes", [["Electrolit",25],["Monster",40],["Volt",23],["Volt rojo grande",28],["Powerade",35],["Gatorade",35]]],
+["Agua", [["Agua 1 L",17],["Agua 1.5 L",22],["Topo Chico 600 ml",25],["Aguas de sabor 1 L",25],["Agua cielo fresca",25]]],
+["Refrescos", [["Coca 355 ml",17],["Coca 600 ml",24],["Coca Zero 600 ml",24],["Coca Light 600 ml",27],["Coca lata",25],["Refresco 600 ml",24],["Coca 1335 ml",40],["Pepsi 1.5 L",30],["Refresco y Tehuacán 2 L",40],["Coca 3 L",58],["Coca Zero 2 L",45],["Coca Zero 3 L",55],["Refrescos 3 L",48],["Coca retornable",45]]],
+["Jugos y néctares", [["Arizona",25],["Boing 335 ml",20],["Boing 500 ml",20],["Jumex cajita 237 ml",15],["Jumex lata 335 ml",20],["Jumex lata sellado al vacío 460 ml",24],["Del Valle lata 453 ml",24],["Jumex y Del Valle cristal",24],["Del Valle 1 L varios sabores",35],["Jumex 1 L",35]]],
+["Lácteos y yogurt", [["Yakult",12],["Yoplait y Lala 220 g",18],["Café Lala",28],["Lala granola",27],["Lala chococereal",18],["Flan y gelatina Yomax mosaico",25],["Yogurt natural 500 ml",35],["Yomax 250 g",35],["Nutriyogurt grande",35],["Lala griego natilla frutos rojos",20],["Griego proteína 12 g",30],["Lala proteína 16 g",35],["Lala proteína 54 g",55],["Licuado Nestlé",35],["Boost",40],["Crema Lala 196 g",30],["Crema Lala 1/2 kg",55],["Crema 200 g",15],["Media crema",22],["Philadelphia",55],["Mantequilla Lala",30],["Margarina",25]]],
+["Quesos", [["Queso 1 kg",200],["Queso 1/4",50],["Quesillo 1/2",90],["Quesillo 1/4",45],["Queso de envoltura amarilla",80],["Manchego 900 g",120],["Queso panela",75],["Queso amarillo 8 pzas",30],["Queso manchego 8 pzas",40],["Rebana queso",20]]],
+["Carnes frías", [["Jamón Nutri",25],["Salchicha Fud",30],["Jamón de pavo americano Fud",45],["Jamón Plenia",50]]],
+["Dulces y chocolates", [["Carlos V",15],["Ferrero",15],["Hershey's",20],["M&M's",22],["Kínder",30],["Chocolate Abuelita (tableta)",25],["Chocolates",25]]],
+["Bebidas en polvo", [["Tang cualquier sabor",12],["Kool",25]]],
+["Despensa", [["Tostadas 130 g",20],["Tostadas 250 g",30],["Tostadas 1/2 kg",48],["Tostadas 1 kg",75],["Harina para hot cakes caja 350 g",30],["Nescafé clásico 42 g",55],["Café Dolca 200 g",125]]],
+["Aderezos y salsas", [["Mayonesa 105 g",22],["Mayonesa 228 g",36],["Mayonesa 390 g",55],["Mayonesa 468 g",60],["Mayonesa 725 g",90],["Aderezo para ensalada",48],["Vinagre 500 ml",18],["Vinagre 1 L",25],["Jalea de maple",26]]],
+["Enlatados y conservas", [["Atún",17],["Sardinas 425 g",52],["Frijoles charros La Costeña 560 g",35],["Frijoles charros La Sierra 560 g",35],["Puré de tomate 210 g",18],["Puré de tomate 350 g",25],["Champiñones Monte Blanco 186 g",25],["Chile en rajas verde chico",15],["Chile en rajas roja chico",17],["Chile en rajas verde grande",22],["Salsa verde Herdez 210 g",22],["Aceitunas 70 g",25],["Mermelada fresa/piña/frambuesa 270 g",35],["Cajeta Coronado 333 g",55]]],
+["Frutas y verduras", [["Papa",45],["Limón",30],["Papaya",45],["Mandarina",60],["Manzana (pieza)",15],["Manzana (kg)",80],["Chayote",25],["Piña (pieza)",45],["Tomate",55],["Cebolla morada",50],["Cebolla blanca",40],["Melón (pieza)",45],["Plátano macho (kg)",25],["Manojo de hierbas",10],["Yerbabuena (manojo)",10],["Chiles (3 x $5)",5],["Chile suelto",3],["Repollo",25]]],
+["Galletas", [["Galleta Soda",25],["Saladitas",25],["Gamesa (todas)",25],["Cremax",40],["Fruts",28],["Maravillas",20],["María",18],["Azucaradas",20],["Crackets",20],["Marianitas",15],["Canelitas Marianitas",20],["Mexicana a granel",15],["Pan Cuétara a granel",15],["Animalitos a granel",15]]],
+["Pan", [["Bimbo grande",55],["Bimbo integral grande",60],["Roles",30],["Submarinos",25],["Vualá",20],["Donas",20],["Dona suelta",5],["Cuernitos",25],["Pan",25],["Rosquillas",30]]],
+["Botanas", [["Totis",20],["Cacahuates",30],["Cacahuates deshidratados",35]]],
+["Tortillas", [["Tortilla de harina Del Hogar (15 pzas)",27],["Tortilla de harina (sugerido $18)",25],["Tortilla de harina grande",33],["Tortillas Tía Rosa (15 pzas)",35]]]
+];
 const IMPORTE_ENVASE = 12;
 const $ = s => document.querySelector(s);
 const dinero = n => "$" + Number(n).toFixed(2);
@@ -232,8 +255,8 @@ if (!db || !Array.isArray(db.productos)) {
   let id = 1; const productos = [];
   for (const [cat, items] of SEMILLA)
     for (const [n, p] of items)
-      productos.push({ id: id++, nombre: n, categoria: cat, precio: p, existencia: null, codigo: "" });
-  db = { productos: productos, clientes: [], ventas: [] };
+      productos.push({ id: "cat-" + (id++), nombre: n, categoria: cat, precio: p, existencia: null, codigo: "" });
+  db = { productos: productos, clientes: [], ventas: [], catalogoVersion: CATALOGO_VERSION };
   guardar();
 }
 function guardar() {
@@ -243,25 +266,32 @@ function guardar() {
 }
 
 (function () {
-  const existentes = new Set(db.productos.map(p => p.nombre.toLowerCase()));
-  let maxId = db.productos.reduce((m, p) => Math.max(m, p.id || 0), 0);
-  let cambios = false;
+  if (db.catalogoVersion === CATALOGO_VERSION) return;
+  const anteriores = new Map(db.productos.map(p => [norm(p.nombre), p]));
+  let id = 1; const productos = [];
   for (const [cat, items] of SEMILLA)
-    for (const [n, precio] of items)
-      if (!existentes.has(n.toLowerCase())) {
-        db.productos.push({ id: ++maxId, nombre: n, categoria: cat, precio: precio, existencia: null, codigo: "" });
-        cambios = true;
-      }
-  if (cambios) guardar();
+    for (const [n, precio] of items) {
+      const viejo = anteriores.get(norm(n));
+      productos.push({ id: "cat-" + (id++), nombre: n, categoria: cat, precio: precio,
+        existencia: viejo ? viejo.existencia : null,
+        codigo: viejo ? (viejo.codigo || "") : "",
+        imagen: viejo ? viejo.imagen : undefined });
+    }
+  const idsNuevos = new Set(productos.map(p => p.id));
+  db.borrados = [...new Set([...(db.borrados || []), ...db.productos.map(p => p.id)])]
+    .filter(x => !idsNuevos.has(x));
+  db.productos = productos;
+  db.catalogoVersion = CATALOGO_VERSION;
+  guardar();
 })();
 db.pin = db.pin || "1234";
 db.telefono = db.telefono || "";
 db.respaldos = db.respaldos || [];
 let carrito = []; // {id, nombre, precio, cant}
 try { carrito = JSON.parse(localStorage.getItem("pos_carrito_v1")) || []; } catch (e) { carrito = []; }
-let catActiva = "Todas";
+let catActiva = "Más vendidos";
 let modalAbierto = false;
-const ICONOS = { "Todas": "⭐", "Energéticas e hidratantes": "⚡", "Agua": "💧", "Refrescos": "🥤", "Jugos y néctares": "🧃", "Lácteos y yogurt": "🥛", "Quesos": "🧀", "Carnes frías": "🥓", "Dulces y chocolates": "🍫", "Bebidas en polvo": "🍹", "Despensa": "🧺", "Aderezos y salsas": "🧂", "Enlatados y conservas": "🥫", "Frutas y verduras": "🍎", "Galletas": "🍪", "Pan": "🥐", "Botanas": "🥜", "Tortillas": "🌮" };
+const ICONOS = { "Más vendidos": "⭐", "Todas": "🛒", "Energéticas e hidratantes": "⚡", "Agua": "💧", "Refrescos": "🥤", "Jugos y néctares": "🧃", "Lácteos y yogurt": "🥛", "Quesos": "🧀", "Carnes frías": "🥓", "Dulces y chocolates": "🍫", "Bebidas en polvo": "🍹", "Despensa": "🧺", "Aderezos y salsas": "🧂", "Enlatados y conservas": "🥫", "Frutas y verduras": "🍎", "Galletas": "🍪", "Pan": "🥐", "Botanas": "🥜", "Tortillas": "🌮" };
 let audioCtx = null;
 function beep() {
   try {
@@ -320,7 +350,7 @@ function cerrarModal() { $("#modal-fondo").style.display = "none"; $("#modal").i
 $("#modal-fondo").addEventListener("click", e => { if (e.target.id === "modal-fondo") cerrarModal(); });
 
 /* ---------- vender: categorías y productos ---------- */
-function categorias() { return ["Todas", ...new Set(db.productos.map(p => p.categoria))]; }
+function categorias() { return ["Más vendidos", "Todas", ...new Set(db.productos.map(p => p.categoria))]; }
 function renderCats() {
   $("#cats").innerHTML = categorias().map(c =>
     `<button data-cat="${esc(c)}" class="${c === catActiva ? "activo" : ""}">${ICONOS[c] || "🛒"} ${esc(c)}</button>`).join("");
@@ -328,11 +358,28 @@ function renderCats() {
     catActiva = b.dataset.cat; renderCats(); renderGrid();
   }));
 }
+function masVendidos() {
+  const conteo = new Map();
+  for (const v of db.ventas)
+    for (const it of (v.items || []))
+      conteo.set(norm(it.nombre), (conteo.get(norm(it.nombre)) || 0) + (it.cant || 1));
+  const ordenDestacado = new Map(DESTACADOS.map((n, i) => [norm(n), i]));
+  return db.productos.slice().sort((a, b) => {
+    const ca = conteo.get(norm(a.nombre)) || 0, cb = conteo.get(norm(b.nombre)) || 0;
+    if (cb !== ca) return cb - ca;
+    const da = ordenDestacado.has(norm(a.nombre)) ? ordenDestacado.get(norm(a.nombre)) : 999;
+    const dbd = ordenDestacado.has(norm(b.nombre)) ? ordenDestacado.get(norm(b.nombre)) : 999;
+    if (da !== dbd) return da - dbd;
+    return a.nombre.localeCompare(b.nombre, "es");
+  }).slice(0, 24);
+}
 function renderGrid() {
   const q = norm($("#buscar").value.trim());
-  const lista = db.productos.filter(p =>
-    (catActiva === "Todas" || p.categoria === catActiva) &&
-    (!q || norm(p.nombre).includes(q)));
+  let lista;
+  if (q) lista = db.productos.filter(p => norm(p.nombre).includes(q));
+  else if (catActiva === "Más vendidos") lista = masVendidos();
+  else lista = db.productos.filter(p => catActiva === "Todas" || p.categoria === catActiva);
+  $("#grid").className = "productos" + (!q && catActiva === "Más vendidos" ? " destacados" : "");
   $("#grid").innerHTML = lista.map(p => `
     <button class="prod" data-id="${p.id}">
       ${p.imagen ? `<img src="${p.imagen}" alt="">` : ""}
@@ -1005,7 +1052,7 @@ function subirDatos() {
   estadoSync("⏳ Guardando…");
   firestoreDoc.set({
     productos: db.productos, clientes: db.clientes, ventas: db.ventas,
-    pin: db.pin, telefono: db.telefono, borrados: db.borrados || [],
+    pin: db.pin, telefono: db.telefono, borrados: db.borrados || [], catalogoVersion: db.catalogoVersion,
     actualizado: db.actualizado || Date.now(), origen: dispositivoId
   }).then(() => estadoSync("☁️ Sincronizado"))
     .catch(() => estadoSync(navigator.onLine ? "⚠️ No se pudo sincronizar" : "📴 Sin internet, se sube solo"));
@@ -1031,7 +1078,7 @@ function aplicarRemoto(data) {
   db.clientes = [...cliPorId.values()];
   db.ventas = ventas;
   db.borrados = [...borrados];
-  if (remotoNuevo) { db.pin = data.pin || db.pin; db.telefono = data.telefono || db.telefono; }
+  if (remotoNuevo) { db.pin = data.pin || db.pin; db.telefono = data.telefono || db.telefono; if (data.catalogoVersion) db.catalogoVersion = data.catalogoVersion; }
   db.actualizado = Math.max(db.actualizado || 0, data.actualizado || 0);
   localStorage.setItem("pos_tienda_v1", JSON.stringify(db));
   aplicandoRemoto = false;
