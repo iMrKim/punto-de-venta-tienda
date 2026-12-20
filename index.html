@@ -75,7 +75,7 @@
 </head>
 <body>
 <header>
-  <h1>🛒 Abarrotes Roya <small style="font-size:12px;opacity:.7">v15</small></h1>
+  <h1>🛒 Abarrotes Roya <small style="font-size:12px;opacity:.7">v16</small></h1>
   <span id="sync-estado" style="font-size:14px;opacity:.9"></span>
   <nav>
     <button data-tab="vender" class="activo">Vender</button>
@@ -294,13 +294,26 @@ let catActiva = "Más vendidos";
 let modalAbierto = false;
 const ICONOS = { "Más vendidos": "⭐", "Todas": "🛒", "Energéticas e hidratantes": "⚡", "Agua": "💧", "Refrescos": "🥤", "Jugos y néctares": "🧃", "Lácteos y yogurt": "🥛", "Quesos": "🧀", "Carnes frías": "🥓", "Dulces y chocolates": "🍫", "Bebidas en polvo": "🍹", "Despensa": "🧺", "Aderezos y salsas": "🧂", "Enlatados y conservas": "🥫", "Frutas y verduras": "🍎", "Galletas": "🍪", "Pan": "🥐", "Botanas": "🥜", "Tortillas": "🌮" };
 let audioCtx = null;
-function beep() {
+function desbloquearAudio() {
+  // iPhone solo deja sonar si el audio se activa desde un toque del usuario
   try {
     audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === "suspended") audioCtx.resume();
+  } catch (e) {}
+}
+document.addEventListener("pointerdown", desbloquearAudio);
+function beep() {
+  try {
+    desbloquearAudio();
+    if (!audioCtx) return;
+    const t = audioCtx.currentTime;
     const o = audioCtx.createOscillator(), g = audioCtx.createGain();
-    o.frequency.value = 1200; g.gain.value = 0.08;
+    o.type = "sine"; o.frequency.value = 1560;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.35, t + 0.015);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.18);
     o.connect(g); g.connect(audioCtx.destination);
-    o.start(); o.stop(audioCtx.currentTime + 0.09);
+    o.start(t); o.stop(t + 0.2);
   } catch (e) {}
 }
 
@@ -542,6 +555,7 @@ function codigoEscaneado(codigo) {
   }
 }
 async function abrirCamara() {
+  desbloquearAudio();
   $("#camara-fondo").style.display = "flex";
   estadoCamara("Apunta al código de barras");
   camaraActiva = true;
