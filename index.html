@@ -75,7 +75,7 @@
 </head>
 <body>
 <header>
-  <h1>🛒 Abarrotes Roya <small style="font-size:12px;opacity:.7">v13</small></h1>
+  <h1>🛒 Abarrotes Roya <small style="font-size:12px;opacity:.7">v14</small></h1>
   <span id="sync-estado" style="font-size:14px;opacity:.9"></span>
   <nav>
     <button data-tab="vender" class="activo">Vender</button>
@@ -275,6 +275,7 @@ function guardar() {
       productos.push({ id: "cat-" + (id++), nombre: n, categoria: cat, precio: precio,
         existencia: viejo ? viejo.existencia : null,
         codigo: viejo ? (viejo.codigo || "") : "",
+        codigos: viejo ? [...new Set([viejo.codigo, ...(viejo.codigos || [])].filter(Boolean))] : [],
         imagen: viejo ? viejo.imagen : undefined });
     }
   const idsNuevos = new Set(productos.map(p => p.id));
@@ -444,12 +445,18 @@ $("#btn-vaciar").addEventListener("click", () => {
 });
 
 /* ---------- escáner ---------- */
+function codigosDe(p) { return [...new Set([p.codigo, ...(p.codigos || [])].filter(Boolean))]; }
+function buscarPorCodigo(codigo) { return db.productos.find(x => codigosDe(x).includes(codigo)); }
+function agregarCodigo(p, codigo) {
+  p.codigos = [...new Set([...codigosDe(p), codigo])];
+  p.codigo = p.codigos[0];
+}
 $("#scan").addEventListener("keydown", e => {
   if (e.key !== "Enter") return;
   const codigo = e.target.value.trim();
   e.target.value = "";
   if (!codigo) return;
-  const p = db.productos.find(x => x.codigo && x.codigo === codigo);
+  const p = buscarPorCodigo(codigo);
   if (p) { agregarProducto(p); return; }
   modalCodigoNuevo(codigo);
 });
@@ -479,7 +486,7 @@ function modalCodigoNuevo(codigo) {
   $("#cn-asignar").onclick = () => {
     const p = db.productos.find(x => x.id == $("#cn-existente").value);
     if (!p) return;
-    p.codigo = codigo; guardar(); renderProductos();
+    agregarCodigo(p, codigo); guardar(); renderProductos();
     cerrarModal(); agregarProducto(p);
   };
   $("#cn-crear").onclick = () => {
@@ -487,7 +494,7 @@ function modalCodigoNuevo(codigo) {
     const precio = parseFloat($("#cn-precio").value);
     const categoria = $("#cn-cat").value.trim() || "Otros";
     if (!nombre || isNaN(precio)) { alert("Ponle nombre y precio al producto."); return; }
-    const p = { id: Date.now(), nombre: nombre, categoria: categoria, precio: precio, existencia: null, codigo: codigo };
+    const p = { id: Date.now(), nombre: nombre, categoria: categoria, precio: precio, existencia: null, codigo: codigo, codigos: [codigo] };
     db.productos.push(p); guardar(); renderCats(); renderGrid(); renderProductos();
     cerrarModal(); agregarProducto(p);
   };
@@ -503,7 +510,7 @@ function codigoEscaneado(codigo) {
   if (codigo === ultimoCodigo && ahora - ultimoTiempo < 2500) return;
   if (ahora - ultimoTiempo < 700) return;
   ultimoCodigo = codigo; ultimoTiempo = ahora;
-  const p = db.productos.find(x => x.codigo && x.codigo === codigo);
+  const p = buscarPorCodigo(codigo);
   if (p && p.precio != null) {
     agregarLinea(p.id, p.nombre, p.precio);
     if (navigator.vibrate) navigator.vibrate(80);
@@ -777,7 +784,7 @@ function renderProductos() {
       <td><input type="text" value="${esc(p.categoria)}" data-categoria="${p.id}" style="width:140px"></td>
       <td><input type="number" min="0" step="0.5" value="${p.precio == null ? "" : p.precio}" placeholder="sin precio" data-precio="${p.id}" style="width:100px"></td>
       <td><input type="number" min="0" step="1" value="${p.existencia == null ? "" : p.existencia}" placeholder="—" data-existencia="${p.id}" style="width:90px"></td>
-      <td><input type="text" value="${esc(p.codigo || "")}" placeholder="escanear o escribir" data-codigo="${p.id}" style="width:170px"></td>
+      <td><input type="text" value="${esc(codigosDe(p).join(", "))}" placeholder="escanear o escribir" data-codigo="${p.id}" style="width:200px"></td>
     </tr>`).join("");
   document.querySelectorAll("[data-nombre]").forEach(inp => inp.onchange = () => {
     const p = db.productos.find(x => x.id == inp.dataset.nombre);
@@ -803,7 +810,8 @@ function renderProductos() {
   });
   document.querySelectorAll("[data-codigo]").forEach(inp => inp.onchange = () => {
     const p = db.productos.find(x => x.id == inp.dataset.codigo);
-    p.codigo = inp.value.trim();
+    p.codigos = [...new Set(inp.value.split(",").map(x => x.trim()).filter(Boolean))];
+    p.codigo = p.codigos[0] || "";
     guardar();
   });
   document.querySelectorAll("[data-foto]").forEach(b => b.onclick = () => {
