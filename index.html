@@ -75,7 +75,7 @@
 </head>
 <body>
 <header>
-  <h1>🛒 Abarrotes Roya <small style="font-size:12px;opacity:.7">v14</small></h1>
+  <h1>🛒 Abarrotes Roya <small style="font-size:12px;opacity:.7">v15</small></h1>
   <span id="sync-estado" style="font-size:14px;opacity:.9"></span>
   <nav>
     <button data-tab="vender" class="activo">Vender</button>
@@ -504,13 +504,34 @@ function modalCodigoNuevo(codigo) {
 /* ---------- cobrar / fiar ---------- */
 /* ---------- escáner con cámara (queda abierta, escanea seguido) ---------- */
 let camaraStream = null, camaraActiva = false, ultimoCodigo = "", ultimoTiempo = 0, lectorHtml5 = null;
+let codigoCandidato = "", candidatoVeces = 0, candidatoTiempo = 0;
+function digitoControlValido(codigo) {
+  // EAN-13 y UPC-A traen dígito verificador: una lectura cortada o movida casi nunca lo cumple
+  if (!/^\d{12,13}$/.test(codigo)) return true;
+  const digitos = codigo.split("").map(Number);
+  const control = digitos.pop();
+  let suma = 0;
+  digitos.reverse().forEach((d, i) => { suma += d * (i % 2 === 0 ? 3 : 1); });
+  return (10 - (suma % 10)) % 10 === control;
+}
 function estadoCamara(txt) { $("#camara-estado").textContent = txt; $("#camara-total").textContent = "Total " + dinero(totalCarrito()); }
 function codigoEscaneado(codigo) {
+  codigo = String(codigo || "").trim();
+  if (codigo.length < 8 || !digitoControlValido(codigo)) return; // lectura cortada: se ignora
   const ahora = Date.now();
   if (codigo === ultimoCodigo && ahora - ultimoTiempo < 2500) return;
   if (ahora - ultimoTiempo < 700) return;
-  ultimoCodigo = codigo; ultimoTiempo = ahora;
   const p = buscarPorCodigo(codigo);
+  if (!p) {
+    // Código desconocido: debe leerse igual dos veces seguidas antes de darlo por nuevo,
+    // así una lectura rápida y cortada no crea productos fantasma
+    if (codigo === codigoCandidato && ahora - candidatoTiempo < 1500) candidatoVeces++;
+    else { codigoCandidato = codigo; candidatoVeces = 1; }
+    candidatoTiempo = ahora;
+    if (candidatoVeces < 2) { estadoCamara("Leyendo código… déjalo un momento frente a la cámara"); return; }
+  }
+  codigoCandidato = ""; candidatoVeces = 0;
+  ultimoCodigo = codigo; ultimoTiempo = ahora;
   if (p && p.precio != null) {
     agregarLinea(p.id, p.nombre, p.precio);
     if (navigator.vibrate) navigator.vibrate(80);
