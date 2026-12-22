@@ -75,7 +75,7 @@
 </head>
 <body>
 <header>
-  <h1>🛒 Abarrotes Roya <small style="font-size:12px;opacity:.7">v17</small></h1>
+  <h1>🛒 Abarrotes Roya <small style="font-size:12px;opacity:.7">v18</small></h1>
   <span id="sync-estado" style="font-size:14px;opacity:.9"></span>
   <nav>
     <button data-tab="vender" class="activo">Vender</button>
@@ -491,14 +491,39 @@ function agregarCodigo(p, codigo) {
   p.codigos = [...new Set([...codigosDe(p), codigo])];
   p.codigo = p.codigos[0];
 }
-$("#scan").addEventListener("keydown", e => {
-  if (e.key !== "Enter") return;
-  const codigo = e.target.value.trim();
-  e.target.value = "";
+function procesarCodigoPistola(codigo) {
+  codigo = String(codigo || "").trim();
   if (!codigo) return;
   const p = buscarPorCodigo(codigo);
   if (p) { agregarProducto(p); return; }
   modalCodigoNuevo(codigo);
+}
+$("#scan").addEventListener("keydown", e => {
+  if (e.key !== "Enter") return;
+  const codigo = e.target.value;
+  e.target.value = "";
+  procesarCodigoPistola(codigo);
+});
+// Pistola Bluetooth: escribe el código como teclado rapidísimo y da Enter.
+// Se escucha en toda la pantalla de Vender para no tener que tocar el campo antes de escanear.
+let pistolaBuffer = "", pistolaUltimaTecla = 0;
+document.addEventListener("keydown", e => {
+  const ahora = Date.now();
+  const destino = e.target;
+  const escribiendo = destino && (destino.tagName === "INPUT" || destino.tagName === "TEXTAREA" || destino.tagName === "SELECT");
+  if (escribiendo || modalAbierto || camaraActiva || !$("#tab-vender").classList.contains("activa")) {
+    pistolaBuffer = "";
+    return;
+  }
+  if (ahora - pistolaUltimaTecla > 80) pistolaBuffer = "";
+  pistolaUltimaTecla = ahora;
+  if (e.key === "Enter") {
+    const codigo = pistolaBuffer;
+    pistolaBuffer = "";
+    if (codigo.length >= 8) procesarCodigoPistola(codigo);
+  } else if (e.key.length === 1) {
+    pistolaBuffer += e.key;
+  }
 });
 function modalCodigoNuevo(codigo) {
   const opciones = db.productos.map(p => `<option value="${p.id}">${esc(p.nombre)} (${esc(p.categoria)})</option>`).join("");
