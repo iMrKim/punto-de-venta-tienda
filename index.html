@@ -75,7 +75,7 @@
 </head>
 <body>
 <header>
-  <h1>🛒 Abarrotes Roya <small style="font-size:12px;opacity:.7">v18</small></h1>
+  <h1>🛒 Abarrotes Roya <small style="font-size:12px;opacity:.7">v19</small></h1>
   <span id="sync-estado" style="font-size:14px;opacity:.9"></span>
   <nav>
     <button data-tab="vender" class="activo">Vender</button>
@@ -244,7 +244,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script>
 "use strict";
-const CATALOGO_VERSION = "2026-12-20";
+const CATALOGO_VERSION = "2026-12-24";
 const DESTACADOS = ["Coca 600 ml","Coca 3 L","Coca retornable","Agua 1 L","Electrolit","Yakult","Bimbo grande","Tortillas Tía Rosa (15 pzas)","Queso 1/4","Jamón de pavo americano Fud","Papa","Tomate","Cebolla blanca","Limón","Boing 500 ml","Jumex cajita 237 ml","Gamesa (todas)","Totis","Salchicha Fud","Crema Lala 196 g","Azucaradas","Refresco 600 ml","Volt","Carlos V"];
 const SEMILLA = [
 ["Energéticas e hidratantes", [["Electrolit",25],["Monster",40],["Volt",23],["Volt rojo grande",28],["Powerade",35],["Gatorade",35]]],
@@ -263,7 +263,11 @@ const SEMILLA = [
 ["Galletas", [["Galleta Soda",25],["Saladitas",25],["Gamesa (todas)",25],["Cremax",40],["Fruts",28],["Maravillas",20],["María",18],["Azucaradas",20],["Crackets",20],["Marianitas",15],["Canelitas Marianitas",20],["Mexicana a granel",15],["Pan Cuétara a granel",15],["Animalitos a granel",15]]],
 ["Pan", [["Bimbo grande",55],["Bimbo integral grande",60],["Roles",30],["Submarinos",25],["Vualá",20],["Donas",20],["Dona suelta",5],["Cuernitos",25],["Pan",25],["Rosquillas",30]]],
 ["Botanas", [["Totis",20],["Cacahuates",30],["Cacahuates deshidratados",35]]],
-["Tortillas", [["Tortilla de harina Del Hogar (15 pzas)",27],["Tortilla de harina (sugerido $18)",25],["Tortilla de harina grande",33],["Tortillas Tía Rosa (15 pzas)",35]]]
+["Tortillas", [["Tortilla de harina Del Hogar (15 pzas)",27],["Tortilla de harina (sugerido $18)",25],["Tortilla de harina grande",33],["Tortillas Tía Rosa (15 pzas)",35]]],
+["Limpieza", [["Ácido",25],["Fabuloso",35],["Downy chico",22],["Downy grande",32],["Ensueño",32]]],
+["Despensa", [["Miel 500 ml",60],["Miel 1 L",110],["Especias en bolsa",10],["Bicarbonato en bolsa",15],["Canela",20],["Canela paquete",12]]],
+["Hogar", [["Lazo grueso",30],["Lazo delgado",25]]],
+["Botanas", [["Chicharrón",30]]]
 ];
 const IMPORTE_ENVASE = 12;
 const $ = s => document.querySelector(s);
@@ -318,7 +322,7 @@ let carrito = []; // {id, nombre, precio, cant}
 try { carrito = JSON.parse(localStorage.getItem("pos_carrito_v1")) || []; } catch (e) { carrito = []; }
 let catActiva = "Más vendidos";
 let modalAbierto = false;
-const ICONOS = { "Más vendidos": "⭐", "Todas": "🛒", "Energéticas e hidratantes": "⚡", "Agua": "💧", "Refrescos": "🥤", "Jugos y néctares": "🧃", "Lácteos y yogurt": "🥛", "Quesos": "🧀", "Carnes frías": "🥓", "Dulces y chocolates": "🍫", "Bebidas en polvo": "🍹", "Despensa": "🧺", "Aderezos y salsas": "🧂", "Enlatados y conservas": "🥫", "Frutas y verduras": "🍎", "Galletas": "🍪", "Pan": "🥐", "Botanas": "🥜", "Tortillas": "🌮" };
+const ICONOS = { "Más vendidos": "⭐", "Todas": "🛒", "Energéticas e hidratantes": "⚡", "Agua": "💧", "Refrescos": "🥤", "Jugos y néctares": "🧃", "Lácteos y yogurt": "🥛", "Quesos": "🧀", "Carnes frías": "🥓", "Dulces y chocolates": "🍫", "Bebidas en polvo": "🍹", "Despensa": "🧺", "Aderezos y salsas": "🧂", "Enlatados y conservas": "🥫", "Frutas y verduras": "🍎", "Galletas": "🍪", "Pan": "🥐", "Botanas": "🥜", "Tortillas": "🌮", "Limpieza": "🧽", "Hogar": "🏠" };
 let audioCtx = null;
 function desbloquearAudio() {
   // iPhone solo deja sonar si el audio se activa desde un toque del usuario
